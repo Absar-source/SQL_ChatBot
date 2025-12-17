@@ -1,0 +1,110 @@
+Table Name: getCustomers
+Database: ERPLY
+Schema: dbo
+
+Description:
+Customer master data from ERPLY. One row per customer (company or person), including identification, contact details, grouping, invoicing/EDI settings, balances/credit, loyalty, and miscellaneous attributes. Used to join sales documents, segment customers, and control invoicing/communication rules.
+
+Columns:
+- id (bigint): Internal row ID from source; prefer customerID as key.
+- customerID (bigint): Customer ID (primary key; join from SalesDocuments.clientID).
+- fullName (varchar): Full display name (person or company).
+- companyName (varchar): Legal/company name if applicable.
+- companyTypeID (bigint): Company type lookup ID.
+- firstName (varchar): First name for person customers.
+- lastName (varchar): Last name for person customers.
+- personTitleID (bigint): Person title lookup ID.
+- eInvoiceEmail (varchar): Email used for e-invoices.
+- eInvoiceReference (varchar): Buyer reference for e-invoices.
+- emailEnabled (bigint): Allow email communications (0/1).
+- eInvoiceEnabled (bigint): E-invoicing enabled (0/1).
+- docuraEDIEnabled (bigint): Docura EDI enabled (0/1).
+- mailEnabled (bigint): Allow postal mail (0/1).
+- operatorIdentifier (varchar): E-invoice operator identifier.
+- EDI (varchar): EDI configuration/partner code.
+- doNotSell (bigint): Sales prohibited flag (0/1).
+- partialTaxExemption (bigint): Partial tax exemption flag (0/1).
+- groupID (bigint): Customer group ID (join to getCustomerGroups).
+- countryID (varchar): Country code/ID (lookup).
+- payerID (bigint): Billing account customer ID.
+- phone (varchar): Phone number (PII).
+- mobile (varchar): Mobile phone (PII).
+- email (varchar): Email address (PII).
+- fax (varchar): Fax number.
+- code (varchar): External code/account number.
+- birthday (varchar): Birth date string; parse to DATE if needed.
+- integrationCode (varchar): External system identifier.
+- flagStatus (bigint): Status flag code.
+- colorStatus (varchar): Color/status label for UI use.
+- credit (bigint): Credit value/score (account‑specific meaning).
+- salesBlocked (bigint): Block sales to this customer (0/1).
+- referenceNumber (varchar): Payment/reference number.
+- customerCardNumber (varchar): Loyalty card number.
+- factoringContractNumber (varchar): Factoring contract number.
+- groupName (varchar): Customer group name (denormalized).
+- customerType (varchar): CUSTOMER type (person/company).
+- address (varchar): Address line (denormalized).
+- street (varchar): Street address.
+- address2 (varchar): Additional address line.
+- city (varchar): City.
+- postalCode (varchar): Postal/ZIP code.
+- country (varchar): Country name (denormalized).
+- state (varchar): State/region.
+- addressTypeID (bigint): Address type ID (join to getAddressTypes).
+- addressTypeName (varchar): Address type name (denormalized).
+- isPOSDefaultCustomer (bigint): POS default customer flag (0/1).
+- euCustomerType (varchar): EU customer type (domestic/EU/non‑EU).
+- ediType (varchar): EDI type/protocol.
+- primaryStoreID (varchar): Primary store/location ID.
+- secondaryStoreID (varchar): Secondary store/location ID.
+- defaultAssociationID (bigint): Default association ID.
+- defaultAssociationName (varchar): Default association name.
+- defaultProfessionalID (bigint): Default professional ID.
+- defaultProfessionalName (varchar): Default professional name.
+- lastModifierUsername (varchar): Username of last modifier.
+- lastModifierEmployeeID (bigint): Employee ID of last modifier.
+- contactPersons (varchar): Contact persons array (JSON/string).
+- actualBalance (float): Customer AR balance.
+- availableCredit (float): Available credit limit remaining.
+- creditAllowed (bigint): Credit allowed flag (0/1).
+- creditLimit (bigint): Credit limit amount.
+- taxExempt (bigint): Tax‑exempt flag (0/1).
+- paysViaFactoring (bigint): Pays via factoring (0/1).
+- rewardPoints (bigint): Loyalty points balance.
+- twitterID (varchar): Twitter/X handle (PII).
+- facebookName (varchar): Facebook name (PII).
+- creditCardLastNumbers (varchar): Last digits of card (sensitive).
+- GLN (varchar): Global Location Number (EDI).
+- deliveryTypeID (bigint): Preferred delivery type ID.
+- image (varchar): Profile image URL.
+- customerBalanceDisabled (bigint): Hide/use balance disabled (0/1).
+- rewardPointsDisabled (bigint): Loyalty points disabled (0/1).
+- posCouponsDisabled (bigint): POS coupons disabled (0/1).
+- emailOptOut (bigint): Email marketing opt‑out (0/1).
+- signUpStoreID (bigint): Store where customer signed up.
+- homeStoreID (bigint): Home/preferred store.
+- gender (varchar): Gender.
+- PeppolID (varchar): PEPPOL participant ID.
+- externalIDs (varchar): External IDs (JSON/list).
+- attributes (varchar): Custom attributes (JSON/list).
+
+Notes:
+- Primary key: customerID. Grain: 1 row per customer.
+- Core joins:
+  - SalesDocuments.clientID → getCustomers.customerID
+  - SALES_BY_INVOICE[CUSTOMER_ID] → getCustomers.customerID (CAST as needed)
+  - SALES_BY_INVOICE_ROWS.CUSTOMER_ID → getCustomers.customerID (CAST as needed)
+  - groupID → getCustomerGroups.groupID
+  - addressTypeID → getAddressTypes.addressTypeID
+- Denormalization:
+  - Address fields and groupName are convenience copies; use getAddresses/getAddressTypes and getCustomerGroups for canonical values.
+- Data types:
+  - Many boolean flags stored as BIGINT (0/1). CAST to BIT for clarity.
+  - Dates like birthday are strings; CONVERT to DATE where needed.
+- PII/guardrails:
+  - phone, mobile, email, social handles, card digits are sensitive. Mask or exclude in outputs.
+- Common filters:
+  - salesBlocked = 0, doNotSell = 0, groupID IN (...), countryID, customerType.
+- Caveats:
+  - id may mirror customerID in some loads; prefer customerID for joins.
+  - contactPersons, attributes, externalIDs may be JSON; parse for analytics.

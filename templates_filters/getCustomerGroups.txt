@@ -1,0 +1,30 @@
+Table Name: getCustomerGroups
+Database: ERPLY
+Schema: dbo
+
+Description:
+Customer group (segment) master data from ERPLY. Supports hierarchical grouping and assignment of up to five price lists per group. Used to segment customers and drive pricing/discount logic.
+
+Columns:
+- clientGroupID (bigint): Legacy group ID; may mirror customerGroupID. Use COALESCE(customerGroupID, clientGroupID) as the key.
+- customerGroupID (bigint): Customer group ID (preferred primary key).
+- parentID (bigint): Parent group ID; NULL/top-level if no parent (supports hierarchy).
+- name (varchar): Customer group name.
+- pricelistID (bigint): Primary price list ID for this group (highest priority).
+- pricelistID2 (bigint): Secondary price list ID (priority 2).
+- pricelistID3 (bigint): Tertiary price list ID (priority 3).
+- pricelistID4 (bigint): Price list ID (priority 4).
+- pricelistID5 (bigint): Price list ID (priority 5).
+- added (bigint): Creation timestamp (Unix epoch seconds; confirm units).
+- lastModified (bigint): Last modified timestamp (Unix epoch seconds; confirm units).
+
+Notes:
+- Primary key: customerGroupID (fallback to clientGroupID if customerGroupID is NULL). Grain: 1 row per customer group.
+- Foreign keys and joins:
+  - getCustomers.groupID → getCustomerGroups.customerGroupID
+  - pricelistID[1..5] → getPriceListPrices.priceListID (to fetch product prices for the group)
+- Hierarchy: parentID builds a group tree; use a recursive CTE to compute full paths/rollups.
+- Pricing behavior: Groups can have multiple price lists; typically apply in order: pricelistID, pricelistID2, … (account-specific precedence may apply). SalesDocuments.pricelistID can override group defaults.
+- Timestamps: Convert with DATEADD(SECOND, added, '1970-01-01') and same for lastModified (adjust if milliseconds).
+- Common filters: name LIKE '%...', parentID IS NULL (top-level groups).
+- Caveats: Some accounts populate only clientGroupID (legacy) or only customerGroupID (newer). Normalize with COALESCE for stable joins.

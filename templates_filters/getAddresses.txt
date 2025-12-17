@@ -1,0 +1,39 @@
+Table Name: getAddresses
+Database: ERPLY
+Schema: dbo
+
+Description:
+Address master records from ERPLY. One row per address with owner linkage (typically a customer), address type, location fields, and audit metadata. Used for billing/shipping address joins in sales documents and for customer contact management.
+
+Columns:
+- addressID (bigint): Address ID (primary key).
+- ownerID (bigint): Owning entity ID; for customers join to getCustomers.customerID.
+- typeID (bigint): Address type ID; join to getAddressTypes.addressTypeID.
+- typeName (varchar): Address type name (e.g., Billing, Shipping).
+- typeActivelyUsed (bigint): Address type active flag (0/1).
+- street (varchar): Street line 1.
+- address2 (varchar): Street line 2/additional info.
+- postcode (varchar): Postal/ZIP code (alias of postalCode in some loads).
+- postalCode (varchar): Postal/ZIP code (preferred).
+- city (varchar): City.
+- state (varchar): State/region.
+- country (varchar): Country name/code (free text).
+- added (bigint): Created timestamp (Unix epoch; confirm seconds vs ms).
+- lastModified (bigint): Last modified timestamp (Unix epoch).
+- lastModifierUsername (varchar): Username of last modifier.
+- lastModifierEmployeeID (bigint): Employee ID of last modifier; join to getEmployees.employeeID.
+
+Notes:
+- Primary key: addressID. Grain: 1 row per address.
+- Core joins:
+  - SalesDocuments.addressID → getAddresses.addressID
+  - SalesDocuments.shipToAddressID → getAddresses.addressID
+  - getCustomers.customerID → getAddresses.ownerID (for customer-owned addresses)
+  - typeID → getAddressTypes.addressTypeID
+- PII: street, city, postalCode, phone (if present elsewhere) are sensitive—mask or exclude in outputs.
+- Timestamps: convert with DATEADD(SECOND, added, '1970-01-01'); adjust if values are milliseconds.
+- Common filters: typeName IN ('Billing','Shipping'), ownerID = @customerID, country, city LIKE '%...%'.
+- Caveats:
+  - ownerID can reference other entity types (suppliers, etc.) depending on your ETL; confirm scope if mixing.
+  - postcode vs postalCode may duplicate; prefer postalCode for consistency.
+  - country is free text; normalize to ISO codes if needed for reporting.

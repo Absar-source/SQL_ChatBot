@@ -1,0 +1,138 @@
+Table Name: SalesDocuments
+Database: ERPLY
+Schema: dbo
+
+Description:
+Header-level sales documents created in ERPLY (e.g., invoices, cash receipts, orders, quotes, returns). One row per document; amounts are at document header level, with line items in row-level tables. Used for sales, fulfillment, and payment status reporting.
+
+Columns:
+- index (bigint): Surrogate/ETL row index; not a business key.
+- id (bigint): ERPLY sales document ID (primary key).
+- currencyRate (varchar): Exchange rate from document currency to base; text numeric.
+- warehouseID (bigint): Warehouse/store where the document was created.
+- number (varchar): Human-readable document number/sequence.
+- date (varchar): Document date string (e.g., YYYY-MM-DD).
+- time (varchar): Document time string (e.g., HH:MM[:SS]).
+- inventoryTransactionDate (varchar): Date when inventory movement is recorded.
+- clientID (bigint): Customer ID.
+- addressID (bigint): Billing address ID.
+- contactID (bigint): Billing contact ID.
+- shipToContactID (float): Ship-to contact ID.
+- employeeID (bigint): Employee/salesperson responsible.
+- projectID (bigint): Project/job identifier.
+- paymentDays (varchar): Payment term in days (e.g., "14").
+- confirmed (varchar): Confirmation flag/status (e.g., "1"/"0" or text).
+- notes (varchar): Public notes.
+- internalNotes (varchar): Internal notes (not customer-facing).
+- lastModified (bigint): Last modified timestamp (epoch per API; confirm units).
+- trackingNumber (varchar): Shipment tracking number.
+- fulfillmentStatus (varchar): Fulfillment status (e.g., pending/fulfilled).
+- printDiscounts (bigint): Print discounts on document (0/1).
+- reserveGoods (bigint): Reserve stock for this document (0/1).
+- reserveGoodsUntilDate (varchar): Stock reservation expiry date.
+- packingUnitsDescription (varchar): Packaging units description.
+- penalty (varchar): Late fee/penalty info.
+- triangularTransaction (varchar): Triangular trade flag/type (EU).
+- purchaseOrderDone (varchar): Linked purchase order completed flag.
+- pricelistID (varchar): Price list ID used for pricing.
+- customNumber (varchar): Custom document number/reference.
+- advancePayment (varchar): Advance/prepayment amount (text numeric).
+- advancePaymentPercent (varchar): Advance payment percent (text numeric).
+- printWithOriginalProductNames (bigint): Print original product names (0/1).
+- hidePrices (bigint): Hide prices on printouts (0/1).
+- hideAmounts (bigint): Hide quantities/amounts on printouts (0/1).
+- hideTotal (bigint): Hide totals on printouts (0/1).
+- isFactoringInvoice (bigint): Invoice financed via factoring (0/1).
+- taxOfficeID (bigint): Tax office/branch identifier.
+- periodStartDate (varchar): Service/subscription period start date.
+- periodEndDate (varchar): Service/subscription period end date.
+- algorithmVersion (varchar): Pricing/VAT algorithm version string.
+- orderArrived (bigint): Order received flag (0/1).
+- orderInvoiced (bigint): Order invoiced flag (0/1).
+- ediStatus (varchar): EDI status code/text.
+- workOrderID (varchar): Work order/job ID.
+- jdoc (varchar): Raw JSON/metadata string.
+- hidePaymentDays (bigint): Hide payment days on printouts (0/1).
+- deliveryTermsID (bigint): Delivery terms (Incoterms) ID.
+- currencyCode (varchar): Document currency (ISO 4217, e.g., "EUR").
+- warehouseName (varchar): Warehouse name (denormalized).
+- clientName (varchar): Customer name (denormalized).
+- clientEmail (varchar): Customer email (PII).
+- clientCardNumber (varchar): Loyalty card number.
+- clientFactoringContractNumber (varchar): Customer factoring contract number.
+- clientPaysViaFactoring (bigint): Customer pays via factoring (0/1).
+- shipToID (bigint): Ship-to party/address ID.
+- shipToName (varchar): Ship-to name.
+- shipToContactName (varchar): Ship-to contact name.
+- contactName (varchar): Billing contact name.
+- employeeName (varchar): Employee name (denormalized).
+- type (varchar): Document type (invoice/order/quote/return/etc.).
+- invoiceState (varchar): Document state (e.g., open/paid/cancelled).
+- paymentType (varchar): Payment method text (cash/card/bank/etc.).
+- paymentTypeID (bigint): Payment method ID.
+- baseDocuments (varchar): Source document IDs (comma-separated).
+- followUpDocuments (varchar): Follow-up document IDs (comma-separated).
+- shipToAddressID (varchar): Ship-to address ID.
+- shipToAddress (varchar): Ship-to address text.
+- netTotal (float): Net amount excl. VAT (document currency).
+- vatTotal (float): VAT amount (document currency).
+- netTotalsByTaxRate (varchar): Net totals by VAT rate (JSON/CSV).
+- vatTotalsByTaxRate (varchar): VAT totals by VAT rate (JSON/CSV).
+- rounding (bigint): Rounding applied (value or flag).
+- total (float): Gross total incl. VAT (document currency).
+- paid (varchar): Amount paid or status string (per API).
+- invoiceLink (varchar): URL to invoice PDF.
+- receiptLink (varchar): URL to receipt PDF.
+- taxExemptCertificateNumber (varchar): Tax exemption certificate number.
+- otherCommissionReceivers (varchar): Other commission recipients.
+- deliveryTypeID (bigint): Delivery type ID.
+- deliveryTypeName (varchar): Delivery type name.
+- deliveryDate (varchar): Planned delivery date.
+- shippingDate (varchar): Shipment date.
+- creditInvoiceType (varchar): Credit invoice subtype.
+- packerID (bigint): Packer employee ID.
+- referenceNumber (varchar): Payment/communication reference number.
+- customReferenceNumber (varchar): Custom reference number.
+- webShopOrderNumbers (varchar): Related webshop order numbers (CSV).
+- pointOfSaleID (bigint): POS register ID.
+- pointOfSaleName (varchar): POS register name.
+- transactionTypeID (bigint): Transaction type ID.
+- transactionTypeName (varchar): Transaction type name.
+- transportTypeID (bigint): Transport type ID.
+- transportTypeName (varchar): Transport type name.
+- deliveryTerms (varchar): Delivery terms text.
+- deliveryTermsLocation (varchar): Delivery terms location.
+- euInvoiceType (varchar): EU invoice type.
+- paymentStatus (varchar): Payment status (unpaid/partial/paid/overdue).
+- algorithmVersionCalculated (bigint): Calculated algorithm version (numeric).
+- ediText (varchar): EDI message text/details.
+- documentURL (varchar): Document URL.
+- eInvoiceBuyerID (varchar): E-invoice buyer identifier.
+- lastModifierUsername (varchar): Username of last modifier.
+- netTotalsByRate_2 (float): Net total for VAT rate band 2.
+- vatTotalsByRate_2 (float): VAT total for VAT rate band 2.
+- netTotalsByRate_1 (float): Net total for VAT rate band 1.
+- vatTotalsByRate_1 (float): VAT total for VAT rate band 1.
+- deliveryOnlyWhenAllItemsInStock (float): Ship only if all items are in stock (0/1).
+
+Notes:
+- Primary key: id. Grain: 1 row per sales document (header).
+- Core joins:
+  - clientID → getCustomers.clientID
+  - warehouseID → getWarehouses.warehouseID
+  - employeeID, packerID → getEmployees.employeeID
+  - addressID, shipToAddressID → getAddresses.addressID
+  - baseDocuments/followUpDocuments: list of SalesDocuments.id (parse with STRING_SPLIT).
+- Line items: join to sales line tables by document ID (e.g., SALES_BY_INVOICE_ROWS.invoice_id → SalesDocuments.id).
+- Amounts and currency:
+  - Amounts are typically in document currency (currencyCode). Use currencyRate for base currency conversion (confirm business rule).
+- Dates/times:
+  - date/time and other dates are strings; parse to DATE/DATETIME in SQL Server.
+  - lastModified is a Unix timestamp (seconds or milliseconds—confirm and convert accordingly).
+- Flags:
+  - Many boolean-like fields are stored as bigint/varchar (0/1 or text). Normalize in queries.
+- Denormalized names (clientName, employeeName, warehouseName) are convenience copies; prefer joining to dimension tables for canonical values.
+- PII:
+  - clientEmail and some contact fields may be sensitive; restrict access and mask in outputs.
+- Common filters:
+  - type, invoiceState, paymentStatus, confirmed, date/inventoryTransactionDate ranges.

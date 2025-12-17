@@ -1,0 +1,104 @@
+1. Product Identifier (ID) Synonyms
+Table Name: Product_ID_Cross_Reference
+Database: ERPLY
+Schema: dbo
+
+Description:
+Defines how the master product ID links the central 'getProducts' table to all transactional and inventory tables. Essential for filtering sales, purchases, or inventory by product details.
+
+Columns:
+- Master_Product_ID (bigint): The primary key product identifier (e.g., getProducts.id).
+- Sales_Product_ID (bigint/float): The foreign key for product in sales transactions.
+- Purchase_Product_ID (float): The foreign key for product in purchase transactions.
+- Inventory_Product_ID (bigint/float): The foreign key for product in inventory/stock tables.
+
+Notes:
+- Primary Key: getProducts.id [1].
+- Core joins (Product Master to Transactional Data):
+  - getProducts.id [1] → SALES_BY_INVOICE_ROWS.PRODUCT_ID [2]
+  - getProducts.id [1] → PURCHASE_BY_INVOICE_ROWS.PRODUCT_ID [3]
+  - getProducts.id [1] → getProductStock.productID [4]
+  - getProducts.id [1] → getInventoryWriteOffs.productID [5]
+- Note on Data Type: Product IDs often appear as 'bigint' in master tables (e.g., getProducts [1]) but sometimes as 'float' in transactional/report tables (e.g., PURCHASE_BY_INVOICE_ROWS [3], getInventoryWriteOffs [5]), which Vanna must handle for proper joining.
+- Related Columns (Product Details, often included via join):
+  - Product ID is also named productID in getFIFOCost [6], getStockInfo [7], and getRecipes [8].
+2. Customer Identifier (ID) Synonyms
+Table Name: Customer_ID_Cross_Reference
+Database: ERPLY
+Schema: dbo
+
+Description:
+Maps the unique customer ID from the master customer list to the IDs used in sales and address documents.
+
+Columns:
+- Master_Customer_ID (bigint): Primary key for a customer (e.g., getCustomers.id).
+- Sales_Customer_ID (bigint/float): Foreign key linking sales documents to customer data.
+- Document_Client_ID (bigint): Customer ID used in sales document headers.
+
+Notes:
+- Primary Keys: getCustomers.id [9] and getCustomers.customerID [9].
+- Core joins:
+  - getCustomers.id [9] → SalesDocuments.clientID [10]
+  - getCustomers.id [9] → SALES_BY_INVOICE.CUSTOMER_ID [11]
+  - getCustomers.id [9] → SALES_BY_INVOICE_ROWS.CUSTOMER_ID [2]
+  - getCustomers.id [9] → getAddresses.ownerID [12] (where ownerID relates to a customer)
+- Customer name can appear as getCustomers.fullName [9], SALES_BY_INVOICE.CUSTOMER [11], SALES_BY_INVOICE_ROWS.CUSTOMER [2], and SalesDocuments.clientName [13].
+3. Warehouse/Location Identifier (ID) Synonyms
+Table Name: Warehouse_ID_Cross_Reference
+Database: ERPLY
+Schema: dbo
+
+Description:
+Defines the unique warehouse/location ID used across inventory and transactional tables.
+
+Columns:
+- Master_Warehouse_ID (varchar): Unique identifier for a store/location (e.g., getWarehouses.warehouseID).
+- Sales_Warehouse_ID (varchar): ID used for sales aggregation and itemized sales rows.
+- Purchase_Warehouse_ID (bigint/float): ID used for purchase transactions.
+
+Notes:
+- Primary Key: getWarehouses.warehouseID [14].
+- Core Joins:
+  - getWarehouses.warehouseID [14] → SALES_BY_INVOICE_ROWS.WarehouseID [15]
+  - getWarehouses.warehouseID [14] → SALES_BY_INVOICE.WarehouseID [11]
+  - getWarehouses.warehouseID [14] → Purchase.warehouseID [16]
+  - getWarehouses.warehouseID [14] → SALES_BY_HOUR.WarehouseID [17]
+  - getWarehouses.warehouseID [14] → getProductStock.WarehouseID [4]
+- Warehouse name is typically getWarehouses.name [14] or Purchase.warehouseName [16].
+4. Product Code (SKU) Synonyms
+Table Name: Product_Code_Synonyms
+Database: ERPLY
+Schema: dbo
+
+Description:
+Documents the different column names used to represent the product SKU or identification code across various data layers.
+
+Columns:
+- Master_Code (varchar): Primary SKU/code (e.g., getProducts.code).
+- Sales_Code (varchar): SKU used in sales transaction rows.
+- Purchase_Code (varchar): SKU used in purchase transaction rows.
+- Alternative_Codes (varchar): Secondary identification fields.
+
+Notes:
+- Core Synonyms:
+  - getProducts.code [1] is equivalent to SALES_BY_INVOICE_ROWS.CODE [2] and PURCHASE_BY_INVOICE_ROWS.CODE [3].
+  - getProducts contains multiple code variants: code2, code3, code5, code6, code7, code8 [1].
+- External Reference: McLan_Product_List.Item Number [18] serves as an external SKU reference.
+5. Financial Metric Synonyms (Value/Cost)
+Table Name: Financial_Metric_Synonyms
+Database: ERPLY
+Schema: dbo
+
+Description:
+Clarifies columns representing equivalent financial metrics (Sales Value, Purchase Cost, Inventory Valuation) across different report tables.
+
+Columns:
+- Net_Sales_Value (float): Revenue excluding tax/VAT.
+- Purchase_Cost (float): Cost associated with items purchased or sold (FIFO cost).
+- Warehouse_Valuation (float): Inventory value used in internal reports.
+
+Notes:
+- Net Sales Total: SALES_BY_INVOICE_ROWS.NET_SALES_TOTAL [2] is equivalent to SALES_BY_INVOICE.NET_SALES_TOTAL [11] and SalesDocuments.netTotal [19].
+- Cost/Value: PURCHASE_BY_INVOICE.PURCHASE_VALUE [20], PURCHASE_BY_INVOICE.WAREHOUSE_VALUE [20], and getFIFOCost.FIFOCost [21] are all related cost/valuation metrics.
+- Purchase Value (Report): PURCHASE_BY_INVOICE.PURCHASE_VALUE [20] is the purchase value on aggregate documents.
+- Purchase Value (Row): PURCHASE_BY_INVOICE_ROWS.PURCHASE_VALUE [3] is the itemized purchase value.

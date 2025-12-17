@@ -1,0 +1,1101 @@
+Series,Question,Answer,Error,QuerySQL,UserID,Status,Timestamp,ChatID,ChatName,ChatGroup,SessionKey,LoginTime,UserName
+72,How many of these items are fresh food,"[{""NumberOfFreshFoodItems"": ""0.0""}]",,"WITH SlowestMovingItems AS (
+    SELECT TOP 10
+        P.id AS productID,
+        P.category_id
+    FROM
+        dbo.SALES_BY_INVOICE_ROWS R
+    INNER JOIN
+        dbo.getProducts P ON R.PRODUCT_ID = P.id
+    GROUP BY
+        P.id, P.category_id
+    HAVING
+        SUM(R.SOLD_QUANTITY) > 0
+    ORDER BY
+        SUM(R.SOLD_QUANTITY) ASC
+)
+SELECT
+    COUNT(smi.productID) AS NumberOfFreshFoodItems
+FROM
+    SlowestMovingItems smi
+INNER JOIN
+    dbo.getProductCategories AS PG ON smi.category_id = PG.id
+WHERE
+    PG.name_en = 'Fresh Food';",132,success,2025-11-26 15:59:12.617,2ABDF1AB-BA60-4EEB-AEE9-9075E6857195,,Hourly Associate,a4d22617a74928321beb5a9f0ca9ff3286c7694338a9,2025-11-26 15:46:15.140,GByerly
+71,How many write offs were in the past 30 days at Frisco Square 006,"[{""Number_Of_WriteOffs"": ""100.0""}]",,"SELECT
+    COUNT(W.inventoryWriteOffID) AS Number_Of_WriteOffs
+FROM
+    dbo.getInventoryWriteOffs AS W
+INNER JOIN
+    dbo.getWarehouses AS WH ON W.warehouseID = CAST(WH.warehouseID AS BIGINT)
+WHERE
+    WH.name = 'Frisco Square 006'
+    AND W.confirmed = 1
+    AND CONVERT(DATE, W.date) >= DATEADD(day, -30, GETDATE())
+    AND CONVERT(DATE, W.date) <= GETDATE();",132,success,2025-11-26 15:51:19.003,53B408F2-A27E-40A0-8DB9-72129F38096B,,Hourly Associate,a4d22617a74928321beb5a9f0ca9ff3286c7694338a9,2025-11-26 15:46:15.140,GByerly
+70,How many write offs were in Frisco in the past 30 days,,"(pyodbc.ProgrammingError) ('42000', ""[42000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Incorrect syntax near 'context'. (102) (SQLExecDirectW)"")
+[SQL: The provided context is insufficient. To count write-offs for a specific location name like 'Frisco', we need a table that maps `warehouseID` (from `getInventoryWriteOffs`) to a `warehouseName`. The `getWarehouses` table is mentioned in the `getInventoryWriteOffs` notes as the table to join for `warehouseID`, but its schema is not provided. Without the `getWarehouses` table or `warehouseName` directly in `getInventoryWriteOffs`, we cannot filter by 'Frisco'.]
+(Background on this error at: https://sqlalche.me/e/20/f405)",,132,error,2025-11-26 15:49:18.360,26CB557F-1044-4C8C-BF75-F565C52B5982,,Hourly Associate,a4d22617a74928321beb5a9f0ca9ff3286c7694338a9,2025-11-26 15:46:15.140,GByerly
+69,What are the most write offs in Frisco Square in the past 30 days,[],,"SELECT TOP 10
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    CAST(SUM(CAST(W.amount AS DECIMAL(18, 2))) AS DECIMAL(18, 2)) AS Total_Amount_Written_Off
+FROM
+    dbo.getInventoryWriteOffs AS W
+INNER JOIN
+    dbo.getProducts AS P ON W.productID = P.id
+INNER JOIN
+    dbo.getWarehouses AS WH ON W.warehouseID = CAST(WH.warehouseID AS BIGINT)
+WHERE
+    WH.name = 'Frisco Square'
+    AND W.confirmed = 1
+    AND CAST(W.date AS DATE) >= DATEADD(day, -30, GETDATE())
+    AND CAST(W.date AS DATE) <= GETDATE()
+GROUP BY
+    P.code,
+    P.name
+ORDER BY
+    Total_Amount_Written_Off DESC;",132,success,2025-11-26 15:48:08.707,5B4FD537-8D06-4672-8F2C-8E9170197DF7,,Hourly Associate,a4d22617a74928321beb5a9f0ca9ff3286c7694338a9,2025-11-26 15:46:15.140,GByerly
+68,What are the highest write offs that my store has done in the last 30 days,"[{""SKU_Code"": ""398560, 074904104331"", ""Product_Name"": ""Banana - Single"", ""Total_Written_Off_Quantity"": ""182.0""}, {""SKU_Code"": ""033383140827"", ""Product_Name"": ""Lime - Single"", ""Total_Written_Off_Quantity"": ""175.0""}, {""SKU_Code"": ""02468"", ""Product_Name"": ""Lemon - Single"", ""Total_Written_Off_Quantity"": ""137.0""}, {""SKU_Code"": ""TX-207002"", ""Product_Name"": ""Chick-O-Stick Jar (Change Maker)"", ""Total_Written_Off_Quantity"": ""81.0""}, {""SKU_Code"": ""Costco"", ""Product_Name"": ""Ghost Energy Electric Limeade CC 16 OZ"", ""Total_Written_Off_Quantity"": ""74.0""}, {""SKU_Code"": """", ""Product_Name"": ""Jalapeno Large "", ""Total_Written_Off_Quantity"": ""67.0""}, {""SKU_Code"": """", ""Product_Name"": ""Panera Honey Wheat Bread 20 oz"", ""Total_Written_Off_Quantity"": ""67.0""}, {""SKU_Code"": ""MC - 892057"", ""Product_Name"": ""SMOODI Bamboo Straws"", ""Total_Written_Off_Quantity"": ""64.0""}, {""SKU_Code"": ""MC - 850567"", ""Product_Name"": ""Olipop Grape Soda 12 oz"", ""Total_Written_Off_Quantity"": ""60.0""}, {""SKU_Code"": ""RB242237"", ""Product_Name"": ""Red Bull Winter Edition 12 OZ"", ""Total_Written_Off_Quantity"": ""48.0""}]",,"SELECT TOP 10
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    CAST(SUM(CAST(W.amount AS DECIMAL(18, 2))) AS DECIMAL(18, 2)) AS Total_Written_Off_Quantity
+FROM
+    dbo.getInventoryWriteOffs W
+INNER JOIN
+    dbo.getProducts P ON W.productID = P.id
+WHERE
+    W.confirmed = 1
+    AND CAST(W.date AS DATE) >= DATEADD(day, -30, GETDATE())
+    AND CAST(W.date AS DATE) <= GETDATE()
+GROUP BY
+    P.code,
+    P.name
+ORDER BY
+    Total_Written_Off_Quantity DESC;",132,success,2025-11-26 15:47:26.013,030DCBDC-53BC-4B20-BE03-B261F8482766,,Hourly Associate,a4d22617a74928321beb5a9f0ca9ff3286c7694338a9,2025-11-26 15:46:15.140,GByerly
+67,"What are the top 10 velocity SKUs from May 31, 2024 to [end_date]?",,"(pyodbc.ProgrammingError) ('42000', ""[42000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Incorrect syntax near 'desired'. (102) (SQLExecDirectW)"")
+[SQL: with the desired end date (e.g., '2024-06-30' or GETDATE())
+GROUP BY
+    R.productID,
+    P.code,
+    P.name
+ORDER BY
+    Total_Sales_Quantity DESC;]
+(Background on this error at: https://sqlalche.me/e/20/f405)",,76,error,2025-11-25 18:34:28.367,2E63C679-1C7B-45E2-B1C9-339E153FB98E,,Hourly Associate,5d59326ce2b6e4f7a10097474456113c74553a3476b0,2025-11-25 18:10:36.443,Fivver002
+66,"What are the top 10 velocity SKUs in warehouse All Warehouses from May 31, 2024 to [end_date]?",,"(pyodbc.DataError) ('22007', '[22007] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Conversion failed when converting date and/or time from character string. (241) (SQLExecDirectW)')
+[SQL: SELECT TOP 10
+    R.productID,
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    W.name AS Warehouse_Name,
+    CAST(SUM(R.amount) AS DECIMAL(18, 2)) AS Total_Sales_Quantity
+FROM
+    dbo.SalesReport R
+INNER JOIN
+    dbo.getProducts P ON R.productID = P.id
+INNER JOIN
+    dbo.getWarehouses W ON CAST(R.WarehouseID AS BIGINT) = W.warehouseID
+WHERE
+    W.name = 'All Warehouses'
+    AND R.Date >= '2024-05-31'
+    AND R.Date <= '[end_date]'
+GROUP BY
+    R.productID,
+    P.code,
+    P.name,
+    W.name
+ORDER BY
+    Total_Sales_Quantity DESC;]
+(Background on this error at: https://sqlalche.me/e/20/9h9h)",,76,error,2025-11-25 18:34:10.997,84C0EAEB-9FED-445C-9203-5AD1AD1700CD,,Hourly Associate,5d59326ce2b6e4f7a10097474456113c74553a3476b0,2025-11-25 18:10:36.443,Fivver002
+65,What warehouses have the highest write offs in November,"[{""WarehouseName"": ""Parkside 001"", ""TotalWrittenOffAmount"": 4384.0}, {""WarehouseName"": ""Frisco Square 006"", ""TotalWrittenOffAmount"": 2378.0}, {""WarehouseName"": ""Hebron 121 Station 007"", ""TotalWrittenOffAmount"": 2103.0}, {""WarehouseName"": ""Legacy West 003"", ""TotalWrittenOffAmount"": 2017.0}, {""WarehouseName"": ""Mosaic 002"", ""TotalWrittenOffAmount"": 1998.0}, {""WarehouseName"": ""The Carolyn 005"", ""TotalWrittenOffAmount"": 1598.0}, {""WarehouseName"": ""Smart Store - Oxenfree"", ""TotalWrittenOffAmount"": 1545.0}, {""WarehouseName"": ""Bel Air 008"", ""TotalWrittenOffAmount"": 1437.0}, {""WarehouseName"": ""Wildflower Ranch 013"", ""TotalWrittenOffAmount"": 1000.0}, {""WarehouseName"": ""Harmony Hill 009"", ""TotalWrittenOffAmount"": 876.0}]",,"SELECT TOP 10
+    GW.name AS WarehouseName,
+    CAST(SUM(CAST(GWO.amount AS DECIMAL(18, 3))) AS DECIMAL(18, 2)) AS TotalWrittenOffAmount
+FROM
+    dbo.getInventoryWriteOffs AS GWO
+INNER JOIN
+    dbo.getWarehouses AS GW
+    ON GWO.warehouseID = GW.warehouseID
+WHERE
+    GWO.confirmed = 1
+    AND MONTH(CONVERT(DATE, GWO.date)) = 11
+GROUP BY
+    GW.name
+ORDER BY
+    TotalWrittenOffAmount DESC;",6,success,2025-11-25 17:59:46.310,F741E223-FF0E-45A1-9E09-2B941DD1A83F,,administrators / management,cc8d0543c9fcd1e188017e035af9d3874ec3bd7b43b3,2025-11-25 17:57:18.957,SBM
+64,Which stores have the highest writes off in November,,"(pyodbc.ProgrammingError) ('42000', ""[42000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Incorrect syntax near ')'. (102) (SQLExecDirectW)"")
+[SQL: SELECT DISTINCT warehouseID, warehouseName FROM dbo.SalesDocuments WHERE warehouseID IS NOT NULL AND warehouseName IS NOT NULL) AS SD
+    ON IWO.warehouseID = SD.warehouseID
+WHERE
+    IWO.confirmed = 1
+    AND MONTH(CAST(IWO.date AS DATE)) = 11
+GROUP BY
+    IWO.warehouseID,
+    SD.warehouseName
+ORDER BY
+    Total_Written_Off_Amount DESC;]
+(Background on this error at: https://sqlalche.me/e/20/f405)",,6,error,2025-11-25 17:59:13.140,11CA9BE5-6A20-490F-B0B4-2BEDDE6C47B3,,administrators / management,cc8d0543c9fcd1e188017e035af9d3874ec3bd7b43b3,2025-11-25 17:57:18.957,SBM
+63,What are the highest SKUs written off in November,"[{""SKU_Code"": ""398560, 074904104331"", ""Product_Name"": ""Banana - Single"", ""Total_Amount_Written_Off"": 170.0}, {""SKU_Code"": ""033383140827"", ""Product_Name"": ""Lime - Single"", ""Total_Amount_Written_Off"": 155.0}, {""SKU_Code"": ""02468"", ""Product_Name"": ""Lemon - Single"", ""Total_Amount_Written_Off"": 126.0}, {""SKU_Code"": ""TX-207002"", ""Product_Name"": ""Chick-O-Stick Jar (Change Maker)"", ""Total_Amount_Written_Off"": 81.0}, {""SKU_Code"": ""Costco"", ""Product_Name"": ""Ghost Energy Electric Limeade CC 16 OZ"", ""Total_Amount_Written_Off"": 74.0}]",,"SELECT TOP 5
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    CAST(SUM(CAST(W.amount AS DECIMAL(18, 2))) AS DECIMAL(18, 2)) AS Total_Amount_Written_Off
+FROM
+    dbo.getInventoryWriteOffs AS W
+INNER JOIN
+    dbo.getProducts AS P ON W.productID = P.id
+WHERE
+    W.confirmed = 1
+    AND MONTH(W.date) = 11
+    AND YEAR(W.date) = YEAR(GETDATE())
+GROUP BY
+    P.code,
+    P.name
+ORDER BY
+    Total_Amount_Written_Off DESC;",6,success,2025-11-25 17:58:17.070,48C2712F-B936-4A59-966B-708964183AA5,,administrators / management,cc8d0543c9fcd1e188017e035af9d3874ec3bd7b43b3,2025-11-25 17:57:18.957,SBM
+62,"What are the top 10 velocity SKUs in warehouse All Warehouses from Nov 24, 2025 to [end_date]?",,"(pyodbc.DataError) ('22007', '[22007] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Conversion failed when converting date and/or time from character string. (241) (SQLExecDirectW)')
+[SQL: SELECT TOP 10
+    R.PRODUCT_ID,
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    CAST(SUM(R.SOLD_QUANTITY) AS DECIMAL(18, 2)) AS Total_Sales_Quantity
+FROM
+    dbo.SALES_BY_INVOICE_ROWS R
+INNER JOIN
+    dbo.getProducts P ON R.PRODUCT_ID = P.id
+WHERE
+    R.Date >= '2025-11-24' AND R.Date <= '[end_date]'
+GROUP BY
+    R.PRODUCT_ID,
+    P.code,
+    P.name
+ORDER BY
+    Total_Sales_Quantity DESC;]
+(Background on this error at: https://sqlalche.me/e/20/9h9h)",,76,error,2025-11-24 15:54:49.867,306EDEEC-0881-4BF5-BE89-F11568B869C6,,Hourly Associate,758debf73cb7a68e3570df6ce79d26426563c68962e8,2025-11-24 14:55:24.420,Fivver002
+61,Top selling products,"[{""SKU_Code"": ""0925"", ""Product_Name"": ""Blue Bell Ice Cream Gold Rim Pint"", ""Total_Units_Sold"": 58748.0}, {""SKU_Code"": ""TW - 287392"", ""Product_Name"": ""Coke Classic 20 OZ"", ""Total_Units_Sold"": 48612.0}, {""SKU_Code"": ""TW - 287305"", ""Product_Name"": ""Dr Pepper 20 OZ"", ""Total_Units_Sold"": 38867.0}, {""SKU_Code"": ""TW - 287272"", ""Product_Name"": ""Ozarka Spring Water Sport Cap 700mL"", ""Total_Units_Sold"": 35752.0}, {""SKU_Code"": ""TW - 287273"", ""Product_Name"": ""Ozarka Spring Water 1.5 L"", ""Total_Units_Sold"": 28365.0}, {""SKU_Code"": ""TW - 287393"", ""Product_Name"": ""Sprite 20 OZ"", ""Total_Units_Sold"": 25811.0}, {""SKU_Code"": ""09556 - 531040"", ""Product_Name"": ""Essentia 9.5 PH Water 1.5 L"", ""Total_Units_Sold"": 22823.0}, {""SKU_Code"": """", ""Product_Name"": ""ICEE 16 OZ"", ""Total_Units_Sold"": 21981.0}, {""SKU_Code"": ""CM-105809 , TX-259004 , MC-417816"", ""Product_Name"": ""Black & Mild PT Original"", ""Total_Units_Sold"": 20573.0}, {""SKU_Code"": ""TW - 237009"", ""Product_Name"": ""Coke Zero 20 OZ"", ""Total_Units_Sold"": 20474.0}]",,"SELECT TOP 10
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    CAST(SUM(R.SOLD_QUANTITY) AS DECIMAL(18, 2)) AS Total_Units_Sold
+FROM
+    dbo.SALES_BY_INVOICE_ROWS R
+INNER JOIN
+    dbo.getProducts P ON R.PRODUCT_ID = P.id
+GROUP BY
+    P.code, P.name
+ORDER BY
+    Total_Units_Sold DESC;",76,success,2025-11-24 15:13:17.677,99C23062-83A2-45E7-97DC-0549F30512EA,,Hourly Associate,7001e687cac75f0ab8fadb071cb74d8707872da750cf,2025-11-24 15:10:05.693,Fivver002
+60,"What are the top 10 velocity SKUs in warehouse All Warehouses from Nov 24, 2025 to [end_date]?",,"(pyodbc.DataError) ('22007', '[22007] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Conversion failed when converting date and/or time from character string. (241) (SQLExecDirectW)')
+[SQL: SELECT TOP 10
+    R.productID,
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    W.name AS Warehouse_Name,
+    CAST(SUM(R.amount) AS DECIMAL(18, 2)) AS Total_Sales_Quantity
+FROM
+    dbo.SalesReport R
+INNER JOIN
+    dbo.getProducts P ON R.productID = P.id
+INNER JOIN
+    dbo.getWarehouses W ON CAST(R.WarehouseID AS BIGINT) = W.warehouseID
+WHERE
+    W.name = 'All Warehouses'
+    AND R.Date >= '2025-11-24' AND R.Date <= '[end_date]'
+GROUP BY
+    R.productID,
+    P.code,
+    P.name,
+    W.name
+ORDER BY
+    Total_Sales_Quantity DESC;]
+(Background on this error at: https://sqlalche.me/e/20/9h9h)",,76,error,2025-11-24 15:12:54.927,C0473768-3D0F-4A88-9239-766FAD4447CB,,Hourly Associate,7001e687cac75f0ab8fadb071cb74d8707872da750cf,2025-11-24 15:10:05.693,Fivver002
+59,"What are the top 10 velocity SKUs in warehouse All Warehouses from Nov 24, 2025 to [end_date]?",,"(pyodbc.ProgrammingError) ('42000', ""[42000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Incorrect syntax near 'actual'. (102) (SQLExecDirectW)"")
+[SQL: with the actual end date, e.g., '2025-12-31'
+GROUP BY
+    R.productID,
+    P.code,
+    P.name
+ORDER BY
+    Total_Sales_Quantity DESC;]
+(Background on this error at: https://sqlalche.me/e/20/f405)",,76,error,2025-11-24 15:12:36.057,0B63C9B0-7CB0-4E0D-878C-231BD60BE1C3,,Hourly Associate,7001e687cac75f0ab8fadb071cb74d8707872da750cf,2025-11-24 15:10:05.693,Fivver002
+58,"What are the top 10 velocity SKUs in warehouse All Warehouses from Nov 24, 2025 to [end_date]?",,"(pyodbc.ProgrammingError) ('42000', ""[42000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Incorrect syntax near 'context'. (102) (SQLExecDirectW)"")
+[SQL: The provided context is insufficient to generate a complete SQL query because the `[end_date]` for the sales period is missing from the question.]
+(Background on this error at: https://sqlalche.me/e/20/f405)",,76,error,2025-11-24 15:12:27.647,43AD798D-4406-44DF-B02B-4EA2A215BBF1,,Hourly Associate,7001e687cac75f0ab8fadb071cb74d8707872da750cf,2025-11-24 15:10:05.693,Fivver002
+57,"What are the top 10 velocity SKUs in warehouse All Warehouses from Nov 24, 2025 to [end_date]?",,"(pyodbc.DataError) ('22007', '[22007] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Conversion failed when converting date and/or time from character string. (241) (SQLExecDirectW)')
+[SQL: SELECT TOP 10
+    R.productID,
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    W.name AS Warehouse_Name,
+    CAST(SUM(R.amount) AS DECIMAL(18, 2)) AS Total_Sales_Quantity
+FROM
+    dbo.SalesReport R
+INNER JOIN
+    dbo.getProducts P ON R.productID = P.id
+INNER JOIN
+    dbo.getWarehouses W ON CAST(R.WarehouseID AS INT) = W.warehouseID
+WHERE
+    W.name = 'All Warehouses'
+    AND R.Date >= '2025-11-24'
+    AND R.Date <= '[end_date]'
+GROUP BY
+    R.productID,
+    P.code,
+    P.name,
+    W.name
+ORDER BY
+    Total_Sales_Quantity DESC;]
+(Background on this error at: https://sqlalche.me/e/20/9h9h)",,76,error,2025-11-24 15:12:26.680,A0F290CA-349E-4C94-9E71-0EB5C8E941A6,,Hourly Associate,7001e687cac75f0ab8fadb071cb74d8707872da750cf,2025-11-24 15:10:05.693,Fivver002
+56,"What are the top 10 velocity SKUs in warehouse All Warehouses from Nov 24, 2025 to [end_date]?",,"(pyodbc.ProgrammingError) ('42000', ""[42000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Incorrect syntax near 'context'. (102) (SQLExecDirectW)"")
+[SQL: The provided context is insufficient because the `[end_date]` is a placeholder and a specific date value is required to construct a complete and executable query.]
+(Background on this error at: https://sqlalche.me/e/20/f405)",,76,error,2025-11-24 08:58:12.897,F23AC5CF-D143-4C20-BA30-C20CE46A8F36,,Hourly Associate,52077cf952aeb7d4ba164f692299b40bb9d009d9a8a5,2025-11-24 07:58:07.267,Fivver002
+55,What are the top 10 velocity SKUs in warehouse parkside 001 in 2024-10?,"[{""productID"": 4765, ""SKU_Code"": ""0925"", ""Product_Name"": ""Blue Bell Ice Cream Gold Rim Pint"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 300.0}, {""productID"": 1245, ""SKU_Code"": ""TW - 287305"", ""Product_Name"": ""Dr Pepper 20 OZ"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 207.0}, {""productID"": 1249, ""SKU_Code"": ""TW - 287392"", ""Product_Name"": ""Coke Classic 20 OZ"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 170.0}, {""productID"": 4854, ""SKU_Code"": """", ""Product_Name"": ""ICEE 16 OZ"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 156.0}, {""productID"": 2714, ""SKU_Code"": ""TW - 287272"", ""Product_Name"": ""Ozarka Spring Water Sport Cap 700mL"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 153.0}, {""productID"": 6185, ""SKU_Code"": ""CM-519318 , TX-333557 . MC-650007"", ""Product_Name"": ""Swisher UnSweet Diamond Cigarillo 2pk"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 148.0}, {""productID"": 2105, ""SKU_Code"": ""TW - 287273"", ""Product_Name"": ""Ozarka Spring Water 1.5 L"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 137.0}, {""productID"": 7783, ""SKU_Code"": ""CM-519315 , TX-333550 , MC-649047"", ""Product_Name"": ""Swisher Sweet Original Cigarillo 2pk @ 1.19"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 129.0}, {""productID"": 7755, ""SKU_Code"": ""CM-499545 , TX-332582 , MC-961565"", ""Product_Name"": ""Game Cigar 2/$1.29 Diamond"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 124.0}, {""productID"": 1242, ""SKU_Code"": ""TW - 287393"", ""Product_Name"": ""Sprite 20 OZ"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 117.0}]",,"SELECT TOP 10
+	R.productID,
+	P.code AS SKU_Code,
+	P.name AS Product_Name,
+	W.name AS Warehouse_Name,
+	CAST(SUM(R.amount) AS DECIMAL(18, 2)) AS Total_Sales_Quantity
+FROM
+	dbo.SalesReport R
+INNER JOIN
+	dbo.getProducts P ON R.productID = P.id
+INNER JOIN
+	dbo.getWarehouses W ON R.WarehouseID = W.warehouseID
+WHERE
+	W.name = 'Parkside 001'
+	AND R.Date >= '2024-10-01' AND R.Date < '2024-11-01'
+GROUP BY
+	R.productID,
+	P.code,
+	P.name,
+	W.name
+ORDER BY
+	Total_Sales_Quantity DESC;",76,success,2025-11-24 07:58:40.430,B104BA30-D2AB-4330-9E0E-472D237E5056,,Hourly Associate,52077cf952aeb7d4ba164f692299b40bb9d009d9a8a5,2025-11-24 07:58:07.267,Fivver002
+54,"What are the top 10 velocity SKUs in warehouse All Warehouses from Nov 25, 2025 to [end_date]?",[],,"SELECT TOP 10
+    R.productID,
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    W.name AS Warehouse_Name,
+    CAST(SUM(R.amount) AS DECIMAL(18, 2)) AS Total_Sales_Quantity
+FROM
+    dbo.SalesReport AS R
+INNER JOIN
+    dbo.getProducts AS P ON R.productID = P.id
+INNER JOIN
+    dbo.getWarehouses AS W ON CAST(R.WarehouseID AS BIGINT) = W.warehouseID
+WHERE
+    W.name = 'All Warehouses'
+    AND R.Date >= '2025-11-25'
+    AND R.Date <= CAST(GETDATE() AS DATE) -- Assuming [end_date] refers to the current date if not explicitly provided
+GROUP BY
+    R.productID,
+    P.code,
+    P.name,
+    W.name
+ORDER BY
+    Total_Sales_Quantity DESC;",76,success,2025-11-23 21:59:01.807,E73809E5-955B-4DB4-A2E8-E85AA2FC0E16,,Hourly Associate,82056cf4a6b8942392280fff554b2dd66fa4c1fbf539,2025-11-23 21:23:15.847,Fivver002
+53,"What are the top 10 velocity SKUs in warehouse All Warehouses from Nov 24, 2025 to [end_date]?",,"(pyodbc.ProgrammingError) ('42000', ""[42000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Incorrect syntax near 'actual'. (102) (SQLExecDirectW)"")
+[SQL: with the actual end date in 'YYYY-MM-DD' format
+GROUP BY
+    R.productID,
+    P.code,
+    P.name,
+    W.name
+ORDER BY
+    Total_Sales_Quantity DESC;]
+(Background on this error at: https://sqlalche.me/e/20/f405)",,76,error,2025-11-23 21:57:11.150,C0DCC2AD-A4FA-4498-B9ED-F51529409D4C,,Hourly Associate,82056cf4a6b8942392280fff554b2dd66fa4c1fbf539,2025-11-23 21:23:15.847,Fivver002
+52,"What are the top 10 velocity SKUs in warehouse All Warehouses from Nov 24, 2025 to [end_date]?",,"(pyodbc.ProgrammingError) ('42S22', ""[42S22] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Invalid column name 'end_date'. (207) (SQLExecDirectW)"")
+[SQL: SELECT TOP 10
+    R.productID,
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    W.name AS Warehouse_Name,
+    CAST(SUM(R.amount) AS DECIMAL(18, 2)) AS Total_Sales_Quantity
+FROM
+    dbo.SalesReport AS R
+INNER JOIN
+    dbo.getProducts AS P ON R.productID = P.id
+INNER JOIN
+    dbo.getWarehouses AS W ON CAST(R.WarehouseID AS BIGINT) = W.warehouseID
+WHERE
+    W.name = 'All Warehouses'
+    AND R.Date >= '2025-11-24'
+    AND R.Date <= [end_date]
+GROUP BY
+    R.productID,
+    P.code,
+    P.name,
+    W.name
+ORDER BY
+    Total_Sales_Quantity DESC;]
+(Background on this error at: https://sqlalche.me/e/20/f405)",,76,error,2025-11-23 21:45:10.167,59E3D438-2B75-427C-B18C-00F571CF413D,,Hourly Associate,82056cf4a6b8942392280fff554b2dd66fa4c1fbf539,2025-11-23 21:23:15.847,Fivver002
+51,"Based on the last receipt date, what 10 items sell the most?","[{""SKU_Code"": ""0925"", ""Product_Name"": ""Blue Bell Ice Cream Gold Rim Pint"", ""Total_Units_Sold"": 57663.0, ""Last_Receipt_Date"": ""2025-11-04T00:00:00""}, {""SKU_Code"": ""TW - 287392"", ""Product_Name"": ""Coke Classic 20 OZ"", ""Total_Units_Sold"": 47997.0, ""Last_Receipt_Date"": ""2025-10-31T00:00:00""}, {""SKU_Code"": ""TW - 287305"", ""Product_Name"": ""Dr Pepper 20 OZ"", ""Total_Units_Sold"": 38322.0, ""Last_Receipt_Date"": ""2025-10-31T00:00:00""}, {""SKU_Code"": ""TW - 287272"", ""Product_Name"": ""Ozarka Spring Water Sport Cap 700mL"", ""Total_Units_Sold"": 35357.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}, {""SKU_Code"": ""TW - 287273"", ""Product_Name"": ""Ozarka Spring Water 1.5 L"", ""Total_Units_Sold"": 28081.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}, {""SKU_Code"": ""TW - 287393"", ""Product_Name"": ""Sprite 20 OZ"", ""Total_Units_Sold"": 25456.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}, {""SKU_Code"": ""09556 - 531040"", ""Product_Name"": ""Essentia 9.5 PH Water 1.5 L"", ""Total_Units_Sold"": 22624.0, ""Last_Receipt_Date"": ""2025-11-03T00:00:00""}, {""SKU_Code"": """", ""Product_Name"": ""ICEE 16 OZ"", ""Total_Units_Sold"": 21737.0, ""Last_Receipt_Date"": ""2023-11-03T00:00:00""}, {""SKU_Code"": ""CM-105809 , TX-259004 , MC-417816"", ""Product_Name"": ""Black & Mild PT Original"", ""Total_Units_Sold"": 20260.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}, {""SKU_Code"": ""TW - 237009"", ""Product_Name"": ""Coke Zero 20 OZ"", ""Total_Units_Sold"": 20166.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}]",,"WITH ProductSales AS (
+    -- Calculate total units sold for each product
+    SELECT
+        CAST(PRODUCT_ID AS BIGINT) AS ProductID,
+        SUM(SOLD_QUANTITY) AS Total_Units_Sold
+    FROM
+        dbo.SALES_BY_INVOICE_ROWS
+    GROUP BY
+        CAST(PRODUCT_ID AS BIGINT)
+),
+ProductLastReceipt AS (
+    -- Find the last purchase receipt date for each product
+    SELECT
+        CAST(PRODUCT_ID AS BIGINT) AS ProductID,
+        MAX(DATE) AS Last_Receipt_Date
+    FROM
+        dbo.PURCHASE_BY_INVOICE_ROWS
+    GROUP BY
+        CAST(PRODUCT_ID AS BIGINT)
+)
+SELECT TOP 10
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    CAST(PS.Total_Units_Sold AS DECIMAL(18, 2)) AS Total_Units_Sold,
+    PLR.Last_Receipt_Date
+FROM
+    ProductSales PS
+INNER JOIN
+    ProductLastReceipt PLR ON PS.ProductID = PLR.ProductID
+INNER JOIN
+    dbo.getProducts P ON PS.ProductID = P.id
+ORDER BY
+    Total_Units_Sold DESC,
+    PLR.Last_Receipt_Date DESC;",76,success,2025-11-23 13:51:42.753,54642FBF-AB1D-4D4B-A34C-05B006CBF39C,,Hourly Associate,90ba6b9bee7c9d3d3b5924a0a528ee13233790e0e776,2025-11-23 13:38:41.423,Fivver002
+50,"Based on the last receipt date, what 10 items sell the most?","[{""SKU_Code"": ""0925"", ""Product_Name"": ""Blue Bell Ice Cream Gold Rim Pint"", ""Total_Units_Sold"": 57663.0, ""Last_Receipt_Date"": ""2025-11-04T00:00:00""}, {""SKU_Code"": ""TW - 287392"", ""Product_Name"": ""Coke Classic 20 OZ"", ""Total_Units_Sold"": 47997.0, ""Last_Receipt_Date"": ""2025-10-31T00:00:00""}, {""SKU_Code"": ""TW - 287305"", ""Product_Name"": ""Dr Pepper 20 OZ"", ""Total_Units_Sold"": 38322.0, ""Last_Receipt_Date"": ""2025-10-31T00:00:00""}, {""SKU_Code"": ""TW - 287272"", ""Product_Name"": ""Ozarka Spring Water Sport Cap 700mL"", ""Total_Units_Sold"": 35357.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}, {""SKU_Code"": ""TW - 287273"", ""Product_Name"": ""Ozarka Spring Water 1.5 L"", ""Total_Units_Sold"": 28081.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}, {""SKU_Code"": ""TW - 287393"", ""Product_Name"": ""Sprite 20 OZ"", ""Total_Units_Sold"": 25456.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}, {""SKU_Code"": ""09556 - 531040"", ""Product_Name"": ""Essentia 9.5 PH Water 1.5 L"", ""Total_Units_Sold"": 22624.0, ""Last_Receipt_Date"": ""2025-11-03T00:00:00""}, {""SKU_Code"": """", ""Product_Name"": ""ICEE 16 OZ"", ""Total_Units_Sold"": 21737.0, ""Last_Receipt_Date"": ""2023-11-03T00:00:00""}, {""SKU_Code"": ""CM-105809 , TX-259004 , MC-417816"", ""Product_Name"": ""Black & Mild PT Original"", ""Total_Units_Sold"": 20260.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}, {""SKU_Code"": ""TW - 237009"", ""Product_Name"": ""Coke Zero 20 OZ"", ""Total_Units_Sold"": 20166.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}]",,"WITH ProductSales AS (
+    SELECT
+        CAST(PRODUCT_ID AS BIGINT) AS ProductID,
+        SUM(SOLD_QUANTITY) AS Total_Units_Sold
+    FROM
+        dbo.SALES_BY_INVOICE_ROWS
+    GROUP BY
+        CAST(PRODUCT_ID AS BIGINT)
+),
+ProductLastReceipt AS (
+    SELECT
+        CAST(PRODUCT_ID AS BIGINT) AS ProductID,
+        MAX(DATE) AS Last_Receipt_Date
+    FROM
+        dbo.PURCHASE_BY_INVOICE_ROWS
+    GROUP BY
+        CAST(PRODUCT_ID AS BIGINT)
+)
+SELECT TOP 10
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    CAST(PS.Total_Units_Sold AS DECIMAL(18, 2)) AS Total_Units_Sold,
+    PLR.Last_Receipt_Date
+FROM
+    ProductSales PS
+INNER JOIN
+    dbo.getProducts P ON PS.ProductID = P.id
+LEFT JOIN
+    ProductLastReceipt PLR ON PS.ProductID = PLR.ProductID
+ORDER BY
+    Total_Units_Sold DESC,
+    PLR.Last_Receipt_Date DESC;",76,success,2025-11-23 13:50:36.850,A232C290-2C33-40A1-8EE0-032B46D13222,,Hourly Associate,90ba6b9bee7c9d3d3b5924a0a528ee13233790e0e776,2025-11-23 13:38:41.423,Fivver002
+49,"Based on the last receipt date, what 10 items sell the most?","[{""SKU_Code"": ""0925"", ""Product_Name"": ""Blue Bell Ice Cream Gold Rim Pint"", ""Total_Units_Sold"": 57663.0, ""Last_Receipt_Date"": ""2025-11-04T00:00:00""}, {""SKU_Code"": ""TW - 287392"", ""Product_Name"": ""Coke Classic 20 OZ"", ""Total_Units_Sold"": 47997.0, ""Last_Receipt_Date"": ""2025-10-31T00:00:00""}, {""SKU_Code"": ""TW - 287305"", ""Product_Name"": ""Dr Pepper 20 OZ"", ""Total_Units_Sold"": 38322.0, ""Last_Receipt_Date"": ""2025-10-31T00:00:00""}, {""SKU_Code"": ""TW - 287272"", ""Product_Name"": ""Ozarka Spring Water Sport Cap 700mL"", ""Total_Units_Sold"": 35357.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}, {""SKU_Code"": ""TW - 287273"", ""Product_Name"": ""Ozarka Spring Water 1.5 L"", ""Total_Units_Sold"": 28081.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}, {""SKU_Code"": ""TW - 287393"", ""Product_Name"": ""Sprite 20 OZ"", ""Total_Units_Sold"": 25456.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}, {""SKU_Code"": ""09556 - 531040"", ""Product_Name"": ""Essentia 9.5 PH Water 1.5 L"", ""Total_Units_Sold"": 22624.0, ""Last_Receipt_Date"": ""2025-11-03T00:00:00""}, {""SKU_Code"": """", ""Product_Name"": ""ICEE 16 OZ"", ""Total_Units_Sold"": 21737.0, ""Last_Receipt_Date"": ""2023-11-03T00:00:00""}, {""SKU_Code"": ""CM-105809 , TX-259004 , MC-417816"", ""Product_Name"": ""Black & Mild PT Original"", ""Total_Units_Sold"": 20260.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}, {""SKU_Code"": ""TW - 237009"", ""Product_Name"": ""Coke Zero 20 OZ"", ""Total_Units_Sold"": 20166.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}]",,"WITH ProductSales AS (
+    SELECT
+        CAST(PRODUCT_ID AS BIGINT) AS PRODUCT_ID,
+        SUM(SOLD_QUANTITY) AS TotalUnitsSold
+    FROM
+        dbo.SALES_BY_INVOICE_ROWS
+    GROUP BY
+        PRODUCT_ID
+),
+ProductLastReceipt AS (
+    SELECT
+        CAST(PRODUCT_ID AS BIGINT) AS PRODUCT_ID,
+        MAX(DATE) AS LastReceiptDate
+    FROM
+        dbo.PURCHASE_BY_INVOICE_ROWS
+    GROUP BY
+        PRODUCT_ID
+)
+SELECT TOP 10
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    CAST(PS.TotalUnitsSold AS DECIMAL(18, 2)) AS Total_Units_Sold,
+    PLR.LastReceiptDate AS Last_Receipt_Date
+FROM
+    ProductSales PS
+INNER JOIN
+    dbo.getProducts P ON PS.PRODUCT_ID = P.id
+LEFT JOIN
+    ProductLastReceipt PLR ON PS.PRODUCT_ID = PLR.PRODUCT_ID
+WHERE
+    PS.TotalUnitsSold > 0
+ORDER BY
+    Total_Units_Sold DESC,
+    Last_Receipt_Date DESC;",76,success,2025-11-23 13:44:38.683,FDB0BEE8-3067-41B5-91BA-0E4569F7B2CF,,Hourly Associate,90ba6b9bee7c9d3d3b5924a0a528ee13233790e0e776,2025-11-23 13:38:41.423,Fivver002
+48,"Based on the last receipt date, what 10 items sell the most?",,Object of type date is not JSON serializable,,76,error,2025-11-23 13:39:22.670,D00FACD6-A888-400A-8097-9279CC17F289,,Hourly Associate,90ba6b9bee7c9d3d3b5924a0a528ee13233790e0e776,2025-11-23 13:38:41.423,Fivver002
+47,Harmony Hills top 10 selling items,,"(pyodbc.ProgrammingError) ('42000', ""[42000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Incorrect syntax near 'context'. (102) (SQLExecDirectW)"")
+[SQL: The provided context does not include the `getWarehouses` table, which is necessary to map the warehouse name 'Harmony Hills' to a `WarehouseID` that can be used to filter the `SALES_BY_INVOICE_ROWS` table. Without this mapping table, it is not possible to identify sales specifically from 'Harmony Hills'.]
+(Background on this error at: https://sqlalche.me/e/20/f405)",,33,error,2025-11-22 23:43:25.657,C174000E-26AA-44E6-B5D7-4885E69FAB96,,administrators / management,27be4cba0cd3dc6aae8550a929c8f4b87665a458514b,2025-11-22 23:41:34.140,RBell
+46,Harmony Hills top 10 selling items,[],,"SELECT TOP 10
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    CAST(SUM(R.SOLD_QUANTITY) AS DECIMAL(18, 2)) AS Total_Units_Sold
+FROM
+    dbo.SALES_BY_INVOICE_ROWS R
+INNER JOIN
+    dbo.getProducts P ON R.PRODUCT_ID = P.id
+WHERE
+    R.WarehouseID = (
+        SELECT warehouseID
+        FROM dbo.getWarehouses
+        WHERE name = 'Harmony Hills'
+    )
+GROUP BY
+    P.code,
+    P.name
+ORDER BY
+    Total_Units_Sold DESC;",33,success,2025-11-22 23:43:22.350,D6BAB634-40D7-462E-8087-E2E471765E62,,administrators / management,27be4cba0cd3dc6aae8550a929c8f4b87665a458514b,2025-11-22 23:41:34.140,RBell
+45,Harmony Hills top 10 selling items,[],,"SELECT TOP 10
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    CAST(SUM(R.SOLD_QUANTITY) AS DECIMAL(18, 2)) AS Total_Units_Sold
+FROM
+    dbo.SALES_BY_INVOICE_ROWS R
+-- Join to retrieve canonical SKU details (Code and Name) from the product master list
+INNER JOIN
+    dbo.getProducts P ON R.PRODUCT_ID = P.id
+WHERE
+    R.WarehouseID = (
+        SELECT warehouseID
+        FROM dbo.getWarehouses
+        WHERE name = 'Harmony Hills'
+    )
+GROUP BY
+    P.code, P.name
+ORDER BY
+    Total_Units_Sold DESC;",33,success,2025-11-22 23:43:22.337,A4997274-7293-41F4-958A-E40A327C9061,,administrators / management,27be4cba0cd3dc6aae8550a929c8f4b87665a458514b,2025-11-22 23:41:34.140,RBell
+44,Harmony Hills top selling items,,"(pyodbc.ProgrammingError) ('42000', ""[42000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Incorrect syntax near the keyword 'is'. (156) (SQLExecDirectW)"")
+[SQL: The LLM is not allowed to see the data in your database. Your question requires database introspection to generate the necessary SQL. Please set allow_llm_to_see_data=True to enable this.]
+(Background on this error at: https://sqlalche.me/e/20/f405)",,33,error,2025-11-22 23:43:00.000,806154F1-87B7-4ADC-A0D5-32DB94719CBE,,administrators / management,27be4cba0cd3dc6aae8550a929c8f4b87665a458514b,2025-11-22 23:41:34.140,RBell
+43,Harmony Hills top 10 selling categories,[],,"SELECT TOP 10
+    PC.name_en AS Category_Name,
+    CAST(SUM(R.SOLD_QUANTITY) AS DECIMAL(18, 2)) AS Total_Units_Sold
+FROM
+    dbo.SALES_BY_INVOICE_ROWS AS R
+INNER JOIN
+    dbo.getProducts AS P ON R.PRODUCT_ID = P.id
+INNER JOIN
+    dbo.getProductCategories AS PC ON P.category_id = PC.id
+INNER JOIN
+    dbo.getWarehouses AS W ON R.WarehouseID = W.warehouseID
+WHERE
+    W.name = 'Harmony Hills'
+GROUP BY
+    PC.name_en
+ORDER BY
+    Total_Units_Sold DESC;",33,success,2025-11-22 23:42:30.587,1B094C45-95AD-4FF4-9AB2-60A59B9370C5,,administrators / management,27be4cba0cd3dc6aae8550a929c8f4b87665a458514b,2025-11-22 23:41:34.140,RBell
+42,Harmony Hills top 10 selling categories,,"(pyodbc.ProgrammingError) ('42000', ""[42000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Incorrect syntax near 'context'. (102) (SQLExecDirectW)"")
+[SQL: The provided context is insufficient. To answer this question, a table containing warehouse names and their corresponding IDs (e.g., `getWarehouses`) is required to resolve 'Harmony Hills' to a `WarehouseID` that can be used to filter `SALES_BY_INVOICE_ROWS`. This `getWarehouses` table is referenced in previous questions but not described in the given context.]
+(Background on this error at: https://sqlalche.me/e/20/f405)",,33,error,2025-11-22 23:42:24.830,76D7CAC3-3A7D-4371-A7D8-6CE0A8675A33,,administrators / management,27be4cba0cd3dc6aae8550a929c8f4b87665a458514b,2025-11-22 23:41:34.140,RBell
+41,Harmony Hills top 10 selling categories,,"(pyodbc.ProgrammingError) ('42S22', ""[42S22] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Invalid column name 'name'. (207) (SQLExecDirectW)"")
+[SQL: WITH WarehouseID_CTE AS (
+    SELECT warehouseID
+    FROM dbo.getWarehouses
+    WHERE name = 'Harmony Hills'
+),
+CategorySales AS (
+    SELECT
+        P.category_id,
+        SUM(R.SOLD_QUANTITY) AS Total_Units_Sold
+    FROM dbo.SALES_BY_INVOICE_ROWS AS R
+    INNER JOIN dbo.getProducts AS P
+        ON R.PRODUCT_ID = P.id
+    INNER JOIN WarehouseID_CTE AS W
+        ON R.WarehouseID = W.warehouseID
+    GROUP BY
+        P.category_id
+)
+SELECT TOP 10
+    PC.name AS Category_Name,
+    CAST(CS.Total_Units_Sold AS DECIMAL(18, 2)) AS Total_Units_Sold
+FROM CategorySales AS CS
+INNER JOIN dbo.getProductCategories AS PC
+    ON CS.category_id = PC.id
+ORDER BY
+    CS.Total_Units_Sold DESC;]
+(Background on this error at: https://sqlalche.me/e/20/f405)",,33,error,2025-11-22 23:42:21.780,3F6CE138-D318-470E-85E2-C598B6E476C6,,administrators / management,27be4cba0cd3dc6aae8550a929c8f4b87665a458514b,2025-11-22 23:41:34.140,RBell
+40,What are the top 10 velocity SKUs in warehouse Parkside 001 for This Month?,"[{""productID"": 9253, ""SKU_Code"": """", ""Product_Name"": ""Taffy - Single "", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 36.0}, {""productID"": 4765, ""SKU_Code"": ""0925"", ""Product_Name"": ""Blue Bell Ice Cream Gold Rim Pint"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 33.0}, {""productID"": 3356, ""SKU_Code"": ""CM-425226 , TX 333339 , MC-418137"", ""Product_Name"": ""Swisher Mini Cigarillo Diamond 3pk"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 24.0}, {""productID"": 1245, ""SKU_Code"": ""TW - 287305"", ""Product_Name"": ""Dr Pepper 20 OZ"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 23.0}, {""productID"": 1249, ""SKU_Code"": ""TW - 287392"", ""Product_Name"": ""Coke Classic 20 OZ"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 22.0}, {""productID"": 8777, ""SKU_Code"": ""TX - 45158"", ""Product_Name"": ""Canel's Original Chewing Gum 0.7oz"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 22.0}, {""productID"": 7074, ""SKU_Code"": ""CM-499547 , TX-332570 , MC-446297"", ""Product_Name"": ""Game Cigar 2pk Green @ $1.29"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 20.0}, {""productID"": 1242, ""SKU_Code"": ""TW - 287393"", ""Product_Name"": ""Sprite 20 OZ"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 19.0}, {""productID"": 2714, ""SKU_Code"": ""TW - 287272"", ""Product_Name"": ""Ozarka Spring Water Sport Cap 700mL"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 18.0}, {""productID"": 2488, ""SKU_Code"": ""398560, 074904104331"", ""Product_Name"": ""Banana - Single"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 17.0}]",,"SELECT TOP 10
+    R.productID,
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    W.name AS Warehouse_Name,
+    CAST(SUM(R.amount) AS DECIMAL(18, 2)) AS Total_Sales_Quantity
+FROM
+    dbo.SalesReport R
+INNER JOIN
+    dbo.getProducts P ON R.productID = P.id
+INNER JOIN
+    dbo.getWarehouses W ON CAST(R.WarehouseID AS BIGINT) = W.warehouseID
+WHERE
+    W.name = 'Parkside 001'
+    AND R.Date >= DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)
+    AND R.Date < DATEADD(month, 1, DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1))
+GROUP BY
+    R.productID,
+    P.code,
+    P.name,
+    W.name
+ORDER BY
+    Total_Sales_Quantity DESC;",76,success,2025-11-22 23:17:46.523,E4EA5343-EA56-4849-86B8-223E9612EC6D,,Hourly Associate,6e87911fb89a731adbe63f2c59ca3c479ab702a219de,2025-11-22 23:13:15.213,Fivver002
+39,"What is the optimal assortment for warehouse Parkside 001 based on sales from Dec 8, 2025 to Jan 20, 2026 to Nov 22, 2025 to Nov 22, 2025?",,"(pyodbc.ProgrammingError) ('42000', ""[42000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Incorrect syntax near 'context'. (102) (SQLExecDirectW)"")
+[SQL: The provided context is insufficient to generate a SQL query for the following reasons:
+
+1.  **""Optimal assortment"" definition is missing:** The term ""optimal assortment"" is subjective and requires a clear definition based on specific business metrics (e.g., highest unit sales, highest net sales, highest profit margin, fastest-moving items, or a combination of factors, potentially considering inventory levels or space). The provided table schemas do not contain pre-calculated ""optimal assortment"" or a clear instruction on how to derive it.
+2.  **Ambiguous date range:** The date range ""Dec 8, 2025 to Jan 20, 2026 to Nov 22, 2025 to Nov 22, 2025"" is contradictory and unclear. It's not possible to determine the intended start and end dates for the sales analysis.]
+(Background on this error at: https://sqlalche.me/e/20/f405)",,76,error,2025-11-22 23:14:06.630,1F861283-6676-4215-8D49-76D3634CDB4D,,Hourly Associate,6e87911fb89a731adbe63f2c59ca3c479ab702a219de,2025-11-22 23:13:15.213,Fivver002
+38,"Based on the last receipt date, what 10 items sell the most?","[{""SKU_Code"": ""0925"", ""Product_Name"": ""Blue Bell Ice Cream Gold Rim Pint"", ""Total_Units_Sold"": 57663.0, ""Last_Receipt_Date"": ""2025-11-04T00:00:00""}, {""SKU_Code"": ""TW - 287392"", ""Product_Name"": ""Coke Classic 20 OZ"", ""Total_Units_Sold"": 47997.0, ""Last_Receipt_Date"": ""2025-10-31T00:00:00""}, {""SKU_Code"": ""TW - 287305"", ""Product_Name"": ""Dr Pepper 20 OZ"", ""Total_Units_Sold"": 38322.0, ""Last_Receipt_Date"": ""2025-10-31T00:00:00""}, {""SKU_Code"": ""TW - 287272"", ""Product_Name"": ""Ozarka Spring Water Sport Cap 700mL"", ""Total_Units_Sold"": 35357.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}, {""SKU_Code"": ""TW - 287273"", ""Product_Name"": ""Ozarka Spring Water 1.5 L"", ""Total_Units_Sold"": 28081.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}, {""SKU_Code"": ""TW - 287393"", ""Product_Name"": ""Sprite 20 OZ"", ""Total_Units_Sold"": 25456.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}, {""SKU_Code"": ""09556 - 531040"", ""Product_Name"": ""Essentia 9.5 PH Water 1.5 L"", ""Total_Units_Sold"": 22624.0, ""Last_Receipt_Date"": ""2025-11-03T00:00:00""}, {""SKU_Code"": """", ""Product_Name"": ""ICEE 16 OZ"", ""Total_Units_Sold"": 21737.0, ""Last_Receipt_Date"": ""2023-11-03T00:00:00""}, {""SKU_Code"": ""CM-105809 , TX-259004 , MC-417816"", ""Product_Name"": ""Black & Mild PT Original"", ""Total_Units_Sold"": 20260.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}, {""SKU_Code"": ""TW - 237009"", ""Product_Name"": ""Coke Zero 20 OZ"", ""Total_Units_Sold"": 20166.0, ""Last_Receipt_Date"": ""2025-10-30T00:00:00""}]",,"WITH ProductSales AS (
+    SELECT
+        PRODUCT_ID,
+        SUM(SOLD_QUANTITY) AS Total_Units_Sold
+    FROM
+        dbo.SALES_BY_INVOICE_ROWS
+    GROUP BY
+        PRODUCT_ID
+),
+ProductReceipts AS (
+    SELECT
+        CAST(PRODUCT_ID AS BIGINT) AS PRODUCT_ID,
+        MAX(DATE) AS Last_Receipt_Date
+    FROM
+        dbo.PURCHASE_BY_INVOICE_ROWS
+    GROUP BY
+        CAST(PRODUCT_ID AS BIGINT)
+)
+SELECT TOP 10
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    PS.Total_Units_Sold,
+    PR.Last_Receipt_Date
+FROM
+    ProductSales PS
+INNER JOIN
+    dbo.getProducts P ON PS.PRODUCT_ID = P.id
+LEFT JOIN
+    ProductReceipts PR ON PS.PRODUCT_ID = PR.PRODUCT_ID
+WHERE
+    PS.Total_Units_Sold IS NOT NULL AND PS.Total_Units_Sold > 0
+ORDER BY
+    PS.Total_Units_Sold DESC,
+    PR.Last_Receipt_Date DESC;",76,success,2025-11-21 22:47:37.320,4FC07E3A-270B-41A4-BC82-C4D893609F7F,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+37,"Based on the last receipt date, what 10 items sell the most?",,'DatetimeProperties' object has no attribute 'isoformat',,76,error,2025-11-21 22:43:41.440,42B31970-FF8B-4A25-8522-9E1DAE218D98,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+36,"Based on the last receipt date, what 10 items sell the most?",,Object of type date is not JSON serializable,,76,error,2025-11-21 22:39:39.103,A48CF8C0-4570-4F76-A290-134225E565B1,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+35,Sales by warehouse,"[{""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Revenue"": ""$4323710.1""}, {""Warehouse_Name"": ""Mosaic 002"", ""Total_Sales_Revenue"": ""$2027945.6""}, {""Warehouse_Name"": ""Legacy West 003"", ""Total_Sales_Revenue"": ""$1735066.0""}, {""Warehouse_Name"": ""The Carolyn 005"", ""Total_Sales_Revenue"": ""$1692578.5""}, {""Warehouse_Name"": ""Hebron 121 Station 007"", ""Total_Sales_Revenue"": ""$1192046.9""}, {""Warehouse_Name"": ""Frisco Square 006"", ""Total_Sales_Revenue"": ""$1131556.7""}, {""Warehouse_Name"": ""Bel Air 008"", ""Total_Sales_Revenue"": ""$706181.8""}, {""Warehouse_Name"": ""Harmony Hill 009"", ""Total_Sales_Revenue"": ""$631825.8""}, {""Warehouse_Name"": ""Smart Store - Oxenfree"", ""Total_Sales_Revenue"": ""$454319.6""}, {""Warehouse_Name"": ""Wildflower Ranch 013"", ""Total_Sales_Revenue"": ""$236863.6""}, {""Warehouse_Name"": ""Smart Store - Stonebriar"", ""Total_Sales_Revenue"": ""$163729.6""}, {""Warehouse_Name"": ""Sapphire Bay 012"", ""Total_Sales_Revenue"": ""$40687.5""}]",,"SELECT
+    W.name AS Warehouse_Name,
+    SUM(R.price) AS Total_Sales_Revenue
+FROM
+    dbo.SalesReport AS R
+INNER JOIN
+    dbo.getWarehouses AS W ON CAST(R.WarehouseID AS INT) = W.warehouseID
+GROUP BY
+    W.name
+ORDER BY
+    Total_Sales_Revenue DESC;",76,success,2025-11-21 21:57:35.177,AB57A260-56B2-4FA3-8FD9-0EE6FCDBC942,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+34,"What merchandise has warehouse All Warehouses written off the most ","[{""SKU_Code"": ""TW - 222019"", ""Product_Name"": ""Plastic Bag Medium ThankYou 1000ct"", ""Total_Value_Written_Off"": ""$6165.4""}, {""SKU_Code"": ""CCRC"", ""Product_Name"": ""Cookie Crave Treat Rice Krispy"", ""Total_Value_Written_Off"": ""$5928.9""}, {""SKU_Code"": ""CCO"", ""Product_Name"": ""Cookie Crave 3pk Giant Cookies"", ""Total_Value_Written_Off"": ""$5820.9""}, {""SKU_Code"": ""504118 - 4002 - 21276"", ""Product_Name"": ""Oak Farms 2% Milk Half Gallon 64 OZ PL"", ""Total_Value_Written_Off"": ""$5808.2""}, {""SKU_Code"": ""TW - 222021"", ""Product_Name"": ""Plastic Bag Small ThankYou 1000ct"", ""Total_Value_Written_Off"": ""$4604.5""}, {""SKU_Code"": ""TW - 222017"", ""Product_Name"": ""Plastic Bag Large ThankYou 500ct"", ""Total_Value_Written_Off"": ""$3503.1""}, {""SKU_Code"": ""5530"", ""Product_Name"": ""Jimmy Dean Regular Pork Sausage 16 OZ"", ""Total_Value_Written_Off"": ""$3029.4""}, {""SKU_Code"": ""504119 - 4001 - 21253"", ""Product_Name"": ""Oak Farms Whole Milk Half Gallon 64 OZ PL"", ""Total_Value_Written_Off"": ""$2961.0""}, {""SKU_Code"": ""504114 - 21242 - 135008 - 1002"", ""Product_Name"": ""Oak Farms 2% Milk Pint 16 OZ PET"", ""Total_Value_Written_Off"": ""$2744.5""}, {""SKU_Code"": ""033383140827"", ""Product_Name"": ""Lime - Single"", ""Total_Value_Written_Off"": ""$2724.1""}]",,"SELECT TOP 10
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    CAST(SUM(CAST(IW.amount AS DECIMAL(18, 2)) * CAST(IW.price AS DECIMAL(18, 2))) AS DECIMAL(18, 2)) AS Total_Value_Written_Off
+FROM
+    dbo.getInventoryWriteOffs IW
+INNER JOIN
+    dbo.getProducts P ON CAST(IW.productID AS BIGINT) = P.id
+WHERE
+    IW.confirmed = 1 -- Only consider confirmed write-off documents
+GROUP BY
+    P.code,
+    P.name
+HAVING
+    SUM(CAST(IW.amount AS DECIMAL(18, 2)) * CAST(IW.price AS DECIMAL(18, 2))) > 0 -- Ensure there's a positive value written off
+ORDER BY
+    Total_Value_Written_Off DESC;",76,success,2025-11-21 21:56:23.877,CE4494E0-BC86-4CB5-9977-DE7E8E86457B,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+33,"What merchandise has warehouse All Warehouses written off the most from Nov 21, 2025 to Nov 21, 2025 to Nov 21, 2025 to Nov 21, 2025?",[],,"SELECT TOP 10
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    CAST(SUM(CAST(W.amount AS DECIMAL(18, 2))) AS DECIMAL(18, 2)) AS Total_Quantity_Written_Off,
+    WH.name AS Warehouse_Name
+FROM
+    dbo.getInventoryWriteOffs AS W
+INNER JOIN
+    dbo.getProducts AS P ON W.productID = P.id
+INNER JOIN
+    dbo.getWarehouses AS WH ON W.warehouseID = WH.warehouseID
+WHERE
+    WH.name = 'All Warehouses'
+    AND W.confirmed = 1
+    AND W.date >= '2025-11-21'
+    AND W.date < DATEADD(day, 1, '2025-11-21')
+GROUP BY
+    P.code,
+    P.name,
+    WH.name
+ORDER BY
+    Total_Quantity_Written_Off DESC;",76,success,2025-11-21 21:55:53.413,F9CBD067-762F-4B5F-861F-829FA650540B,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+32,"Based on the last receipt date, what  items sell the most?",,Object of type date is not JSON serializable,,76,error,2025-11-21 21:54:23.297,F7B08B1C-4957-4163-9B6A-C5F7090BA369,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+31,"Based on the last receipt date, what 10 items sell the most?",,Object of type date is not JSON serializable,,76,error,2025-11-21 21:53:31.773,822314FE-3A50-40D0-8D65-F8A871F7D83B,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+30,What are the total sales for 3 Musketeers for last year?,"[{""Total_Units_Sold_Last_Year"": null}]",,"SELECT
+    CAST(SUM(R.SOLD_QUANTITY) AS DECIMAL(18, 2)) AS Total_Units_Sold_Last_Year
+FROM
+    dbo.SALES_BY_INVOICE_ROWS AS R
+INNER JOIN
+    dbo.getFIFOCost AS P
+    ON R.PRODUCT_ID = P.productID
+WHERE
+    P.name = '3 Musketeers'
+    AND R.Date >= DATEFROMPARTS(YEAR(GETDATE()) - 1, 1, 1)
+    AND R.Date < DATEFROMPARTS(YEAR(GETDATE()), 1, 1);",76,success,2025-11-21 21:42:32.387,067627ED-3220-405F-80C3-A03053545DCF,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+29,"What are the total sales for 3 Musketeers from Nov 21, 2025 to Nov 21, 2025 to Nov 21, 2025 to Nov 21, 2025?","[{""Total_Sales_3_Musketeers"": null}]",,"SELECT
+    CAST(SUM(R.NET_SALES_TOTAL) AS DECIMAL(18, 2)) AS Total_Sales_3_Musketeers
+FROM
+    dbo.SALES_BY_INVOICE_ROWS AS R
+INNER JOIN
+    dbo.getProducts AS P
+    ON R.PRODUCT_ID = P.id
+WHERE
+    P.name = '3 Musketeers'
+    AND R.Date = '2025-11-21';",76,success,2025-11-21 21:42:02.353,150A41A1-4131-4229-93AA-FE90FFC4D91C,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+28,what is average revnue for each product,,"429 You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/usage?tab=rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-2.5-flash
+Please retry in 955.230473ms. [links {
+  description: ""Learn more about Gemini API quotas""
+  url: ""https://ai.google.dev/gemini-api/docs/rate-limits""
+}
+, violations {
+  quota_metric: ""generativelanguage.googleapis.com/generate_content_free_tier_input_token_count""
+  quota_id: ""GenerateContentInputTokensPerModelPerMinute-FreeTier""
+  quota_dimensions {
+    key: ""model""
+    value: ""gemini-2.5-flash""
+  }
+  quota_dimensions {
+    key: ""location""
+    value: ""global""
+  }
+  quota_value: 250000
+}
+, retry_delay {
+}
+]",,76,error,2025-11-21 21:40:59.187,79472F7D-3E3A-4BD7-B51E-924BED5F28B8,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+27,.,"[{""SKU_Code"": ""001"", ""Product_Name"": ""Example product"", ""Total_Units_Sold"": 1.0, ""Total_Units_Returned"": 1.0, ""Return_Rate_Percentage"": 100.0}, {""SKU_Code"": """", ""Product_Name"": ""Pace Picante Sauce Mild 16 OZ"", ""Total_Units_Sold"": 2.0, ""Total_Units_Returned"": 1.0, ""Return_Rate_Percentage"": 50.0}, {""SKU_Code"": """", ""Product_Name"": ""Texas Peppermints Longhorn Tin"", ""Total_Units_Sold"": 5.0, ""Total_Units_Returned"": 2.0, ""Return_Rate_Percentage"": 40.0}, {""SKU_Code"": """", ""Product_Name"": ""Foldaway Shopping Cart"", ""Total_Units_Sold"": 3.0, ""Total_Units_Returned"": 1.0, ""Return_Rate_Percentage"": 33.3}, {""SKU_Code"": """", ""Product_Name"": ""Office Works #2 Pencils 10 pk"", ""Total_Units_Sold"": 6.0, ""Total_Units_Returned"": 2.0, ""Return_Rate_Percentage"": 33.3}, {""SKU_Code"": """", ""Product_Name"": ""FreeStyle Sun Hats Woven - Pink/White"", ""Total_Units_Sold"": 4.0, ""Total_Units_Returned"": 1.0, ""Return_Rate_Percentage"": 25.0}, {""SKU_Code"": ""84785"", ""Product_Name"": ""Vibrant Metallic Nylon Braided Lighting Cable 6 FT Gold"", ""Total_Units_Sold"": 4.0, ""Total_Units_Returned"": 1.0, ""Return_Rate_Percentage"": 25.0}, {""SKU_Code"": """", ""Product_Name"": ""Summer Eclipse Large Floating Chair Inflatable"", ""Total_Units_Sold"": 21.0, ""Total_Units_Returned"": 5.0, ""Return_Rate_Percentage"": 23.8}, {""SKU_Code"": """", ""Product_Name"": ""Charbroil BBQ Spatula 1 CT"", ""Total_Units_Sold"": 5.0, ""Total_Units_Returned"": 1.0, ""Return_Rate_Percentage"": 20.0}, {""SKU_Code"": """", ""Product_Name"": ""Gen Tek Sync/Charge Apple Lightning Cable"", ""Total_Units_Sold"": 5.0, ""Total_Units_Returned"": 1.0, ""Return_Rate_Percentage"": 20.0}]",,"SELECT TOP 10
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    CAST(SUM(CASE WHEN R.SOLD_QUANTITY > 0 THEN R.SOLD_QUANTITY ELSE 0 END) AS DECIMAL(18, 2)) AS Total_Units_Sold,
+    CAST(SUM(CASE WHEN R.SOLD_QUANTITY < 0 THEN ABS(R.SOLD_QUANTITY) ELSE 0 END) AS DECIMAL(18, 2)) AS Total_Units_Returned,
+    CAST((SUM(CASE WHEN R.SOLD_QUANTITY < 0 THEN ABS(R.SOLD_QUANTITY) ELSE 0 END) * 100.0) /
+         NULLIF(SUM(CASE WHEN R.SOLD_QUANTITY > 0 THEN R.SOLD_QUANTITY ELSE 0 END), 0) AS DECIMAL(18, 2)) AS Return_Rate_Percentage
+FROM
+    dbo.SALES_BY_INVOICE_ROWS R
+INNER JOIN
+    dbo.getProducts P ON R.PRODUCT_ID = P.id
+GROUP BY
+    P.code,
+    P.name
+HAVING
+    -- Ensure there are actual sales to calculate a meaningful return rate and avoid division by zero
+    SUM(CASE WHEN R.SOLD_QUANTITY > 0 THEN R.SOLD_QUANTITY ELSE 0 END) > 0
+    -- Only consider products that actually have returns
+    AND SUM(CASE WHEN R.SOLD_QUANTITY < 0 THEN ABS(R.SOLD_QUANTITY) ELSE 0 END) > 0
+ORDER BY
+    Return_Rate_Percentage DESC;",76,success,2025-11-21 21:39:30.003,82C7FD16-C28A-4E82-9FAD-526A296234F6,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+26,"Based on the last receipt date, what 10 items sell the most?",,Object of type date is not JSON serializable,,76,error,2025-11-21 21:39:13.703,51821E26-9D73-480D-9150-03233738416A,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+25,"Based on the last receipt date, what 10 items sell the most?",,Object of type Timestamp is not JSON serializable,,76,error,2025-11-21 21:38:48.757,FD3F98BC-1D2B-40E6-B123-4DE6EF26C983,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+24,"Based on the last receipt date, what 10 items sell the most?",,Object of type Timestamp is not JSON serializable,,76,error,2025-11-21 21:17:29.360,C06F1F00-B6BF-4030-BB56-7665D22B99E2,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+23,"Based on the last receipt date, what 10 items sell the most?",,Object of type Timestamp is not JSON serializable,,76,error,2025-11-21 21:16:13.450,F5978720-34CD-4F4E-BC25-B2D13886ABFA,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+22,"Based on the last receipt date, what 10 items sell the most?",,Object of type Timestamp is not JSON serializable,,76,error,2025-11-21 21:14:44.760,9830D400-0F34-4420-AC43-AD0E86B5D7F9,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+21,show me top selling items,"[{""SKU_Code"": ""0925"", ""Product_Name"": ""Blue Bell Ice Cream Gold Rim Pint"", ""Total_Units_Sold"": 57663.0}, {""SKU_Code"": ""TW - 287392"", ""Product_Name"": ""Coke Classic 20 OZ"", ""Total_Units_Sold"": 47997.0}, {""SKU_Code"": ""TW - 287305"", ""Product_Name"": ""Dr Pepper 20 OZ"", ""Total_Units_Sold"": 38322.0}, {""SKU_Code"": ""TW - 287272"", ""Product_Name"": ""Ozarka Spring Water Sport Cap 700mL"", ""Total_Units_Sold"": 35357.0}, {""SKU_Code"": ""TW - 287273"", ""Product_Name"": ""Ozarka Spring Water 1.5 L"", ""Total_Units_Sold"": 28081.0}, {""SKU_Code"": ""TW - 287393"", ""Product_Name"": ""Sprite 20 OZ"", ""Total_Units_Sold"": 25456.0}, {""SKU_Code"": ""09556 - 531040"", ""Product_Name"": ""Essentia 9.5 PH Water 1.5 L"", ""Total_Units_Sold"": 22624.0}, {""SKU_Code"": """", ""Product_Name"": ""ICEE 16 OZ"", ""Total_Units_Sold"": 21737.0}, {""SKU_Code"": ""CM-105809 , TX-259004 , MC-417816"", ""Product_Name"": ""Black & Mild PT Original"", ""Total_Units_Sold"": 20260.0}, {""SKU_Code"": ""TW - 237009"", ""Product_Name"": ""Coke Zero 20 OZ"", ""Total_Units_Sold"": 20166.0}]",,"SELECT TOP 10
+	P.code AS SKU_Code,
+	P.name AS Product_Name,
+	CAST(SUM(R.SOLD_QUANTITY) AS DECIMAL(18, 2)) AS Total_Units_Sold
+FROM
+	dbo.SALES_BY_INVOICE_ROWS R
+INNER JOIN
+	-- Joining to getProducts ensures we use the canonical SKU code and name
+	dbo.getProducts P ON R.PRODUCT_ID = P.id
+GROUP BY
+	P.code,
+	P.name
+ORDER BY
+	Total_Units_Sold DESC;",76,success,2025-11-21 21:01:04.690,BC401C68-304F-43B6-8AF7-7F5AE15B1847,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+20,Which Beers  sold the most units from for the last year?,"[{""SKU_Code"": ""12347 - 63346"", ""Product_Name"": ""Modelo Especial 24oz Can"", ""Product_Cat_Name"": ""Beer"", ""Total_Units_Sold"": 3358.0}]",,"SELECT TOP 1
+	P.code AS SKU_Code,
+	P.name AS Product_Name,
+	PG.name_en AS Product_Cat_Name,
+	CAST(SUM(SR.SOLD_QUANTITY) AS DECIMAL(18, 2)) AS Total_Units_Sold
+FROM
+	dbo.SALES_BY_INVOICE_ROWS AS SR
+INNER JOIN
+	dbo.getProducts AS P ON SR.PRODUCT_ID = P.id
+INNER JOIN
+	dbo.getProductCategories AS PG ON P.category_id = PG.id
+WHERE
+	PG.name_en = 'Beer'
+	-- Corrected filter to restrict to the previous calendar year
+	AND SR.Date >= DATEFROMPARTS(YEAR(GETDATE()) - 1, 1, 1)
+	AND SR.Date < DATEFROMPARTS(YEAR(GETDATE()), 1, 1)
+GROUP BY
+	P.code,
+	P.name,
+	PG.name_en
+ORDER BY
+	Total_Units_Sold DESC;",76,success,2025-11-21 20:23:38.783,1B9F475C-DAAA-490E-AB20-79C14E8755B3,,11,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+19,Which Balloons  sold the most units from for the last year?,[],,"SELECT TOP 1
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    CAST(SUM(R.SOLD_QUANTITY) AS DECIMAL(18, 2)) AS Total_Units_Sold
+FROM
+    dbo.SALES_BY_INVOICE_ROWS R
+INNER JOIN
+    dbo.getProducts P ON R.PRODUCT_ID = P.id
+INNER JOIN
+    dbo.getProductCategories C ON P.category_id = C.id
+WHERE
+    C.name_en = 'Balloons'
+    AND R.Date >= DATEFROMPARTS(YEAR(GETDATE()) - 1, 1, 1)
+    AND R.Date < DATEFROMPARTS(YEAR(GETDATE()), 1, 1)
+GROUP BY
+    P.code, P.name
+ORDER BY
+    Total_Units_Sold DESC;",76,success,2025-11-21 20:22:49.497,15D27DD5-A4DE-4782-9B1D-EA743A601570,,11,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+18,Which Balloons  sold the most units from for the last month?,[],,"SELECT TOP 1
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    CAST(SUM(R.SOLD_QUANTITY) AS DECIMAL(18, 2)) AS Total_Units_Sold_Last_Month
+FROM
+    dbo.SALES_BY_INVOICE_ROWS AS R
+INNER JOIN
+    dbo.getProducts AS P ON R.PRODUCT_ID = P.id
+INNER JOIN
+    dbo.getPackagingMaterials AS PM ON P.id = PM.productID
+WHERE
+    PM.categoryName = 'Balloons'
+    AND R.Date >= DATEADD(month, -1, DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1))
+    AND R.Date < DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)
+GROUP BY
+    P.code,
+    P.name
+ORDER BY
+    Total_Units_Sold_Last_Month DESC;",76,success,2025-11-21 20:22:36.560,03506E0B-C8BF-4A88-B993-08A100DB6A69,,11,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+17,Which Balloons  sold the most units from 30-11-2025 to 14-09-2025?,,"(pyodbc.ProgrammingError) ('42000', ""[42000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Incorrect syntax near 'context'. (102) (SQLExecDirectW)"")
+[SQL: The provided context is insufficient. There is no table that contains both product identifiers (`productID`) and `SOLD_QUANTITY` along with a `Date` column, which is necessary to determine which specific products sold the most units within a given time frame. The `SALES_BY_HOUR` table provides `SOLD_QUANTITY` but does not include product-level details. The `getProducts` table contains product information but no sales data. The `SALES_BY_INVOICE_ROWS` table, which was used in previous examples for this type of query, is not included in the tables provided in the current context.]
+(Background on this error at: https://sqlalche.me/e/20/f405)",,76,error,2025-11-21 20:22:01.167,915A4558-E54A-4D14-8C11-61B56E1AF7CE,,11,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+16,"What are the top 10 velocity SKUs in warehouse All Warehouses from Nov 21, 2025 to Nov 21, 2025?",[],,"SELECT TOP 10
+    R.productID,
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    W.name AS Warehouse_Name,
+    CAST(SUM(R.amount) AS DECIMAL(18, 2)) AS Total_Sales_Quantity
+FROM
+    dbo.SalesReport AS R
+INNER JOIN
+    dbo.getProducts AS P ON R.productID = P.id
+INNER JOIN
+    dbo.getWarehouses AS W ON CAST(R.WarehouseID AS BIGINT) = W.warehouseID
+WHERE
+    W.name = 'All Warehouses'
+    AND R.Date = '2025-11-21'
+GROUP BY
+    R.productID,
+    P.code,
+    P.name,
+    W.name
+ORDER BY
+    Total_Sales_Quantity DESC;",76,success,2025-11-21 20:21:46.890,6466895C-AFD1-4A5F-A30F-9D2B5420029A,,11,34fb1bf5599c23ca60210d6f92a00a3c7f65c4fb815c,2025-11-21 20:20:07.130,Fivver002
+15,show me top selling tems,"[{""SKU_Code"": ""0925"", ""Product_Name"": ""Blue Bell Ice Cream Gold Rim Pint"", ""Total_Units_Sold"": 57663.0, ""Sales_Rank_Group"": ""Best Selling""}, {""SKU_Code"": ""TW - 287392"", ""Product_Name"": ""Coke Classic 20 OZ"", ""Total_Units_Sold"": 47997.0, ""Sales_Rank_Group"": ""Best Selling""}, {""SKU_Code"": ""TW - 287305"", ""Product_Name"": ""Dr Pepper 20 OZ"", ""Total_Units_Sold"": 38322.0, ""Sales_Rank_Group"": ""Best Selling""}, {""SKU_Code"": ""TW - 287272"", ""Product_Name"": ""Ozarka Spring Water Sport Cap 700mL"", ""Total_Units_Sold"": 35357.0, ""Sales_Rank_Group"": ""Best Selling""}, {""SKU_Code"": ""TW - 287273"", ""Product_Name"": ""Ozarka Spring Water 1.5 L"", ""Total_Units_Sold"": 28081.0, ""Sales_Rank_Group"": ""Best Selling""}, {""SKU_Code"": ""TW - 287393"", ""Product_Name"": ""Sprite 20 OZ"", ""Total_Units_Sold"": 25456.0, ""Sales_Rank_Group"": ""Best Selling""}, {""SKU_Code"": ""09556 - 531040"", ""Product_Name"": ""Essentia 9.5 PH Water 1.5 L"", ""Total_Units_Sold"": 22624.0, ""Sales_Rank_Group"": ""Best Selling""}, {""SKU_Code"": """", ""Product_Name"": ""ICEE 16 OZ"", ""Total_Units_Sold"": 21737.0, ""Sales_Rank_Group"": ""Best Selling""}, {""SKU_Code"": ""CM-105809 , TX-259004 , MC-417816"", ""Product_Name"": ""Black & Mild PT Original"", ""Total_Units_Sold"": 20260.0, ""Sales_Rank_Group"": ""Best Selling""}, {""SKU_Code"": ""TW - 237009"", ""Product_Name"": ""Coke Zero 20 OZ"", ""Total_Units_Sold"": 20166.0, ""Sales_Rank_Group"": ""Best Selling""}, {""SKU_Code"": """", ""Product_Name"": ""2 Pocket Poly Poly W Fastener Attached"", ""Total_Units_Sold"": 1.0, ""Sales_Rank_Group"": ""Worst Selling""}, {""SKU_Code"": """", ""Product_Name"": ""48PC Cupcake Kit "", ""Total_Units_Sold"": 1.0, ""Sales_Rank_Group"": ""Worst Selling""}, {""SKU_Code"": ""TW - 8001514"", ""Product_Name"": ""4D GUMMY BLOCKS PEG 7OZ"", ""Total_Units_Sold"": 1.0, ""Sales_Rank_Group"": ""Worst Selling""}, {""SKU_Code"": """", ""Product_Name"": ""9\"" Poseable Jungle Animal 4 ASST"", ""Total_Units_Sold"": 1.0, ""Sales_Rank_Group"": ""Worst Selling""}, {""SKU_Code"": """", ""Product_Name"": ""9\"" Sitting Jungle Animal w/ Big Paws"", ""Total_Units_Sold"": 1.0, ""Sales_Rank_Group"": ""Worst Selling""}, {""SKU_Code"": """", ""Product_Name"": ""9.5\"" Sitting Swirl Bear Plush"", ""Total_Units_Sold"": 1.0, ""Sales_Rank_Group"": ""Worst Selling""}, {""SKU_Code"": """", ""Product_Name"": ""A-Sha Meteor Noodle (DNR)"", ""Total_Units_Sold"": 1.0, ""Sales_Rank_Group"": ""Worst Selling""}, {""SKU_Code"": """", ""Product_Name"": ""All Free and Clear Odor Relief 88 OZ "", ""Total_Units_Sold"": 1.0, ""Sales_Rank_Group"": ""Worst Selling""}, {""SKU_Code"": """", ""Product_Name"": ""Apple Fritter"", ""Total_Units_Sold"": 1.0, ""Sales_Rank_Group"": ""Worst Selling""}, {""SKU_Code"": """", ""Product_Name"": ""Arm & Hammer Sensitive Skin 50 OZ"", ""Total_Units_Sold"": 1.0, ""Sales_Rank_Group"": ""Worst Selling""}]",,"WITH SalesData AS (
+    SELECT
+        P.code AS SKU_Code,
+        P.name AS Product_Name,
+        CAST(SUM(R.SOLD_QUANTITY) AS DECIMAL(18, 2)) AS Total_Units_Sold
+    FROM
+        dbo.SALES_BY_INVOICE_ROWS R
+    INNER JOIN
+        dbo.getProducts P ON R.PRODUCT_ID = P.id
+    GROUP BY
+        P.code, P.name
+    HAVING
+        SUM(R.SOLD_QUANTITY) > 0
+),
+Top10Best AS (
+    SELECT TOP 10
+        SKU_Code,
+        Product_Name,
+        Total_Units_Sold,
+        'Best Selling' AS Sales_Rank_Group
+    FROM
+        SalesData
+    ORDER BY
+        Total_Units_Sold DESC
+),
+Bottom10Worst AS (
+    SELECT TOP 10
+        SKU_Code,
+        Product_Name,
+        Total_Units_Sold,
+        'Worst Selling' AS Sales_Rank_Group
+    FROM
+        SalesData
+    ORDER BY
+        Total_Units_Sold ASC
+)
+SELECT *
+FROM Top10Best
+
+UNION ALL
+
+SELECT *
+FROM Bottom10Worst
+
+ORDER BY
+    Sales_Rank_Group, Total_Units_Sold DESC;",76,success,2025-11-21 20:18:31.533,22B8580A-20AC-47AF-BF0F-0AFE94754493,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+14,show me total sales of beer,,"(pyodbc.ProgrammingError) ('42S22', ""[42S22] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Invalid column name 'categoryName'. (207) (SQLExecDirectW)"")
+[SQL: SELECT
+    CAST(SUM(SR.NET_SALES_TOTAL) AS DECIMAL(18, 2)) AS Total_Sales_of_Beer
+FROM
+    dbo.SALES_BY_INVOICE_ROWS AS SR
+INNER JOIN
+    dbo.getProducts AS P
+    ON SR.PRODUCT_ID = P.id
+WHERE
+    P.categoryName = 'Beer';]
+(Background on this error at: https://sqlalche.me/e/20/f405)",,76,error,2025-11-21 20:18:03.980,A4290698-6EF4-4765-963A-60C2EEA309F6,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+13,"Based on the last receipt date, what 10 items sell the most?",,Object of type Timestamp is not JSON serializable,,76,error,2025-11-21 19:54:57.867,8ECB5031-EB45-4AC5-9297-1A87CD21D24E,,Hourly Associate,00cdd6ca381dea23bc1ca10296027e4877c55aaf3b38,2025-11-21 19:51:24.593,Fivver002
+12,"Based on the last receipt date, what 10 items sell the least?",,Object of type date is not JSON serializable,,6,error,2025-11-21 16:18:43.133,E67B9546-449D-46D8-BC83-8A7A9C4EE1B8,,administrators / management,3cd5bbdb517d413fc2fd1a77dbef0a7013209e0b5dba,2025-11-21 16:00:12.523,SBM
+11,"Based on the last receipt date, what 10 items sell the most?",,Object of type date is not JSON serializable,,6,error,2025-11-21 16:17:57.663,15CA0E37-A3FE-4834-B5F8-D7B8271A881E,,administrators / management,3cd5bbdb517d413fc2fd1a77dbef0a7013209e0b5dba,2025-11-21 16:00:12.523,SBM
+10,What is the average number of transactions warehouse Parkside 001 completes in This Quarter?,"[{""PeriodType"": ""Average Transactions Per Day in Current Quarter (Parkside 001)"", ""Average_Transactions"": null}]",,"WITH QuarterTransactions AS (
+    -- Step 1: Filter transactions for 'Parkside 001' warehouse within the current quarter
+    SELECT
+        sd.id,
+        CAST(sd.date AS DATE) AS TransactionDate -- Convert varchar date to DATE type
+    FROM
+        dbo.SalesDocuments sd
+    INNER JOIN
+        dbo.getWarehouses gw ON sd.warehouseID = gw.warehouseID
+    WHERE
+        gw.name = 'Parkside 001'
+        AND sd.date IS NOT NULL -- Ensure date is not null
+        AND CAST(sd.date AS DATE) >= DATEFROMPARTS(YEAR(GETDATE()), ((DATEPART(QUARTER, GETDATE()) - 1) * 3) + 1, 1) -- Start of current quarter
+        AND CAST(sd.date AS DATE) < DATEADD(month, 3, DATEFROMPARTS(YEAR(GETDATE()), ((DATEPART(QUARTER, GETDATE()) - 1) * 3) + 1, 1)) -- End of current quarter (exclusive of next quarter's start)
+)
+, DailyTransactionCounts AS (
+    -- Step 2: Count the number of transactions per day within the filtered quarter
+    SELECT
+        TransactionDate,
+        COUNT(id) AS Daily_Transactions
+    FROM
+        QuarterTransactions
+    GROUP BY
+        TransactionDate
+)
+-- Step 3: Calculate the average of the daily transaction counts
+SELECT
+    'Average Transactions Per Day in Current Quarter (Parkside 001)' AS PeriodType,
+    CAST(AVG(CAST(Daily_Transactions AS FLOAT)) AS DECIMAL(18, 2)) AS Average_Transactions
+FROM
+    DailyTransactionCounts;",6,success,2025-11-21 16:16:16.090,9662AB7B-0D88-42E7-A191-882795DB266F,,administrators / management,3cd5bbdb517d413fc2fd1a77dbef0a7013209e0b5dba,2025-11-21 16:00:12.523,SBM
+9,What merchandise has warehouse Parkside 001 written off the most in Last 60 Days?,"[{""SKU_Code"": ""033383140827"", ""Product_Name"": ""Lime - Single"", ""Total_Quantity_Written_Off"": 64.0}, {""SKU_Code"": ""MC - 892057"", ""Product_Name"": ""SMOODI Bamboo Straws"", ""Total_Quantity_Written_Off"": 64.0}, {""SKU_Code"": ""398560, 074904104331"", ""Product_Name"": ""Banana - Single"", ""Total_Quantity_Written_Off"": 58.0}, {""SKU_Code"": ""Costco"", ""Product_Name"": ""Ghost Energy Electric Limeade CC 16 OZ"", ""Total_Quantity_Written_Off"": 36.0}, {""SKU_Code"": ""02468"", ""Product_Name"": ""Lemon - Single"", ""Total_Quantity_Written_Off"": 28.0}, {""SKU_Code"": """", ""Product_Name"": ""Orange - Large Single"", ""Total_Quantity_Written_Off"": 28.0}, {""SKU_Code"": ""02817"", ""Product_Name"": ""Orange - Single"", ""Total_Quantity_Written_Off"": 27.0}, {""SKU_Code"": ""TX-282043"", ""Product_Name"": ""Snickers King Size Original 3.29oz"", ""Total_Quantity_Written_Off"": 25.0}, {""SKU_Code"": "" TW - 287308"", ""Product_Name"": ""Mountain Dew 20 OZ"", ""Total_Quantity_Written_Off"": 24.0}, {""SKU_Code"": ""033383530529"", ""Product_Name"": ""Potato - Single"", ""Total_Quantity_Written_Off"": 22.0}]",,"SELECT TOP 10
+    T2.code AS SKU_Code,
+    T2.name AS Product_Name,
+    CAST(SUM(CAST(T1.amount AS DECIMAL(18, 2))) AS DECIMAL(18, 2)) AS Total_Quantity_Written_Off
+FROM
+    dbo.getInventoryWriteOffs AS T1
+INNER JOIN
+    dbo.getProducts AS T2 ON T1.productID = T2.id
+INNER JOIN
+    dbo.getWarehouses AS T3 ON T1.warehouseID = T3.warehouseID
+WHERE
+    T3.name = 'Parkside 001'
+    AND T1.confirmed = 1
+    AND CAST(T1.date AS DATE) >= DATEADD(day, -60, GETDATE())
+GROUP BY
+    T2.code,
+    T2.name
+ORDER BY
+    Total_Quantity_Written_Off DESC;",6,success,2025-11-21 16:15:16.700,425835E4-87D9-4DC1-8D8A-AF960F627674,,administrators / management,3cd5bbdb517d413fc2fd1a77dbef0a7013209e0b5dba,2025-11-21 16:00:12.523,SBM
+8,What merchandise has warehouse Parkside 001 written off the most in Last 30 Days?,"[{""SKU_Code"": ""MC - 892057"", ""Product_Name"": ""SMOODI Bamboo Straws"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Quantity_Written_Off"": 64.0}, {""SKU_Code"": ""TX-282043"", ""Product_Name"": ""Snickers King Size Original 3.29oz"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Quantity_Written_Off"": 25.0}, {""SKU_Code"": ""398560, 074904104331"", ""Product_Name"": ""Banana - Single"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Quantity_Written_Off"": 18.0}, {""SKU_Code"": ""033383140827"", ""Product_Name"": ""Lime - Single"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Quantity_Written_Off"": 18.0}, {""SKU_Code"": ""CM-490970, TW - 505033 "", ""Product_Name"": ""Lays Barbecue 2.25 OZ"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Quantity_Written_Off"": 16.0}, {""SKU_Code"": """", ""Product_Name"": ""Wonderful Pistachios No Shell 0.75 OZ"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Quantity_Written_Off"": 14.0}, {""SKU_Code"": ""033383530529"", ""Product_Name"": ""Potato - Single"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Quantity_Written_Off"": 12.0}, {""SKU_Code"": ""100074904040133"", ""Product_Name"": ""Reddy Ice 7 LB Square Bag"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Quantity_Written_Off"": 12.0}, {""SKU_Code"": ""MC - 054932"", ""Product_Name"": ""EGGS Dozen "", ""Warehouse_Name"": ""Parkside 001"", ""Total_Quantity_Written_Off"": 8.0}, {""SKU_Code"": ""02817"", ""Product_Name"": ""Orange - Single"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Quantity_Written_Off"": 8.0}]",,"SELECT TOP 10
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    W.name AS Warehouse_Name,
+    CAST(SUM(CAST(IWO.amount AS DECIMAL(18, 2))) AS DECIMAL(18, 2)) AS Total_Quantity_Written_Off
+FROM
+    dbo.getInventoryWriteOffs AS IWO
+INNER JOIN
+    dbo.getProducts AS P ON CAST(IWO.productID AS BIGINT) = P.id
+INNER JOIN
+    dbo.getWarehouses AS W ON IWO.warehouseID = W.warehouseID
+WHERE
+    W.name = 'Parkside 001'
+    AND IWO.confirmed = 1
+    AND CAST(IWO.date AS DATE) >= DATEADD(DAY, -30, GETDATE())
+    AND CAST(IWO.date AS DATE) <= GETDATE()
+GROUP BY
+    P.code,
+    P.name,
+    W.name
+ORDER BY
+    Total_Quantity_Written_Off DESC;",6,success,2025-11-21 16:12:56.520,90DFC544-9912-4270-BFD1-4D4F55FF1176,,administrators / management,3cd5bbdb517d413fc2fd1a77dbef0a7013209e0b5dba,2025-11-21 16:00:12.523,SBM
+7,What merchandise has warehouse Parkside 001 written off the most in This Month?,,"(pyodbc.ProgrammingError) ('42000', ""[42000] [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Incorrect syntax near 'context'. (102) (SQLExecDirectW)"")
+[SQL: The provided context does not contain any tables that track merchandise write-offs. The previous answers for similar questions used a table named `dbo.getInventoryWriteOffs`, which is not available in the given table descriptions. Therefore, the context is insufficient to answer the question.]
+(Background on this error at: https://sqlalche.me/e/20/f405)",,6,error,2025-11-21 16:12:38.373,71E0208C-DA17-4CA8-A322-7E9C51383C42,,administrators / management,3cd5bbdb517d413fc2fd1a77dbef0a7013209e0b5dba,2025-11-21 16:00:12.523,SBM
+6,What are the top 10 velocity SKUs in warehouse Parkside 001 for This Month?,"[{""productID"": 9253, ""SKU_Code"": """", ""Product_Name"": ""Taffy - Single "", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 36.0}, {""productID"": 4765, ""SKU_Code"": ""0925"", ""Product_Name"": ""Blue Bell Ice Cream Gold Rim Pint"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 33.0}, {""productID"": 3356, ""SKU_Code"": ""CM-425226 , TX 333339 , MC-418137"", ""Product_Name"": ""Swisher Mini Cigarillo Diamond 3pk"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 24.0}, {""productID"": 1245, ""SKU_Code"": ""TW - 287305"", ""Product_Name"": ""Dr Pepper 20 OZ"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 23.0}, {""productID"": 1249, ""SKU_Code"": ""TW - 287392"", ""Product_Name"": ""Coke Classic 20 OZ"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 22.0}, {""productID"": 8777, ""SKU_Code"": ""TX - 45158"", ""Product_Name"": ""Canel's Original Chewing Gum 0.7oz"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 22.0}, {""productID"": 7074, ""SKU_Code"": ""CM-499547 , TX-332570 , MC-446297"", ""Product_Name"": ""Game Cigar 2pk Green @ $1.29"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 20.0}, {""productID"": 1242, ""SKU_Code"": ""TW - 287393"", ""Product_Name"": ""Sprite 20 OZ"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 19.0}, {""productID"": 2714, ""SKU_Code"": ""TW - 287272"", ""Product_Name"": ""Ozarka Spring Water Sport Cap 700mL"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 18.0}, {""productID"": 2488, ""SKU_Code"": ""398560, 074904104331"", ""Product_Name"": ""Banana - Single"", ""Warehouse_Name"": ""Parkside 001"", ""Total_Sales_Quantity"": 17.0}]",,"SELECT TOP 10
+    R.productID,
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    W.name AS Warehouse_Name,
+    CAST(SUM(R.amount) AS DECIMAL(18, 2)) AS Total_Sales_Quantity
+FROM
+    dbo.SalesReport R
+INNER JOIN
+    dbo.getProducts P ON R.productID = P.id
+INNER JOIN
+    dbo.getWarehouses W ON CAST(R.WarehouseID AS INT) = W.warehouseID
+WHERE
+    W.name = 'Parkside 001'
+    AND R.Date >= DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)
+    AND R.Date < DATEADD(month, 1, DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1))
+GROUP BY
+    R.productID,
+    P.code,
+    P.name,
+    W.name
+ORDER BY
+    Total_Sales_Quantity DESC;",6,success,2025-11-21 16:08:17.033,472E6EC9-CC90-41D0-8765-000934CFC4F0,,administrators / management,3cd5bbdb517d413fc2fd1a77dbef0a7013209e0b5dba,2025-11-21 16:00:12.523,SBM
+5,What is the optimum days of supply (stock left) for the top sellers in warehouse All Warehouses?,"[{""SKU_Code"": ""0925"", ""SKU_Name"": ""Blue Bell Ice Cream Gold Rim Pint"", ""Current_Stock_Units"": 1831.0, ""Total_Quantity_Sold"": 4035.0, ""Avg_Daily_Sales"": ""$44.8"", ""Days_of_Supply"": 40.8}, {""SKU_Code"": """", ""SKU_Name"": ""Taffy - Single "", ""Current_Stock_Units"": -18612.0, ""Total_Quantity_Sold"": 3842.0, ""Avg_Daily_Sales"": ""$42.7"", ""Days_of_Supply"": -436.0}, {""SKU_Code"": ""TW - 287392"", ""SKU_Name"": ""Coke Classic 20 OZ"", ""Current_Stock_Units"": 486.0, ""Total_Quantity_Sold"": 2596.0, ""Avg_Daily_Sales"": ""$28.8"", ""Days_of_Supply"": 16.8}, {""SKU_Code"": ""TW - 287272"", ""SKU_Name"": ""Ozarka Spring Water Sport Cap 700mL"", ""Current_Stock_Units"": 463.0, ""Total_Quantity_Sold"": 1939.0, ""Avg_Daily_Sales"": ""$21.5"", ""Days_of_Supply"": 21.5}, {""SKU_Code"": ""TW - 287305"", ""SKU_Name"": ""Dr Pepper 20 OZ"", ""Current_Stock_Units"": 433.0, ""Total_Quantity_Sold"": 1800.0, ""Avg_Daily_Sales"": ""$20.0"", ""Days_of_Supply"": 21.6}, {""SKU_Code"": ""CM-499547 , TX-332570 , MC-446297"", ""SKU_Name"": ""Game Cigar 2pk Green @ $1.29"", ""Current_Stock_Units"": 141.0, ""Total_Quantity_Sold"": 1466.0, ""Avg_Daily_Sales"": ""$16.3"", ""Days_of_Supply"": 8.7}, {""SKU_Code"": """", ""SKU_Name"": ""ICEE 16 OZ"", ""Current_Stock_Units"": -5403.0, ""Total_Quantity_Sold"": 1465.0, ""Avg_Daily_Sales"": ""$16.3"", ""Days_of_Supply"": -331.9}, {""SKU_Code"": ""TW - 287273"", ""SKU_Name"": ""Ozarka Spring Water 1.5 L"", ""Current_Stock_Units"": 263.0, ""Total_Quantity_Sold"": 1447.0, ""Avg_Daily_Sales"": ""$16.1"", ""Days_of_Supply"": 16.4}, {""SKU_Code"": ""TW - 237009"", ""SKU_Name"": ""Coke Zero 20 OZ"", ""Current_Stock_Units"": 320.0, ""Total_Quantity_Sold"": 1399.0, ""Avg_Daily_Sales"": ""$15.5"", ""Days_of_Supply"": 20.6}, {""SKU_Code"": ""TW - 287393"", ""SKU_Name"": ""Sprite 20 OZ"", ""Current_Stock_Units"": 250.0, ""Total_Quantity_Sold"": 1335.0, ""Avg_Daily_Sales"": ""$14.8"", ""Days_of_Supply"": 16.9}]",,"WITH SalesVelocity AS (
+    SELECT
+        T1.PRODUCT_ID,
+        SUM(T1.SOLD_QUANTITY) AS Total_Quantity_Sold,
+        CAST(SUM(T1.SOLD_QUANTITY) AS FLOAT) / 90 AS Avg_Daily_Sales
+    FROM
+        dbo.SALES_BY_INVOICE_ROWS T1
+    WHERE
+        T1.DATE >= DATEADD(day, -90, GETDATE())
+    GROUP BY
+        T1.PRODUCT_ID
+),
+LatestProductStock AS (
+    -- Find the latest snapshot date for each product in each warehouse
+    SELECT
+        productID,
+        WarehouseID,
+        MAX(Date) AS LatestDate
+    FROM
+        dbo.getProductStock
+    GROUP BY
+        productID, WarehouseID
+),
+CurrentStockAggregated AS (
+    -- Aggregate the latest on-hand stock for each product across all warehouses
+    SELECT
+        gps.productID,
+        SUM(CAST(gps.amountInStock AS DECIMAL(18,3))) AS TotalCurrentStock
+    FROM
+        dbo.getProductStock gps
+    INNER JOIN
+        LatestProductStock lps ON gps.productID = lps.productID
+                                AND gps.WarehouseID = lps.WarehouseID
+                                AND gps.Date = lps.LatestDate
+    GROUP BY
+        gps.productID
+)
+SELECT TOP 10
+    P.code AS SKU_Code,
+    P.name AS SKU_Name,
+    CSA.TotalCurrentStock AS Current_Stock_Units,
+    SV.Total_Quantity_Sold,
+    SV.Avg_Daily_Sales,
+    CASE
+        WHEN SV.Avg_Daily_Sales IS NULL OR SV.Avg_Daily_Sales <= 0 THEN NULL
+        ELSE CSA.TotalCurrentStock / SV.Avg_Daily_Sales
+    END AS Days_of_Supply
+FROM
+    SalesVelocity SV
+INNER JOIN
+    dbo.getProducts P ON SV.PRODUCT_ID = P.id
+LEFT JOIN
+    CurrentStockAggregated CSA ON SV.PRODUCT_ID = CSA.productID
+WHERE
+    CSA.TotalCurrentStock IS NOT NULL -- Exclude products that have no stock records at all
+ORDER BY
+    SV.Total_Quantity_Sold DESC;",76,success,2025-11-19 20:04:35.660,0F8B3530-4E10-4B06-B8DB-C8E8284B2FB6,,Hourly Associate,ad19f048736c727bddabb55bf4d040f17470c48d2d5b,2025-11-19 18:43:51.610,Fivver002
+4,What are the top velocity SKUs that warehouse Parkside 001 is out of stock on?,"[{""Product_ID"": 1597, ""SKU_Name"": ""Swisher UnSweet Diamond Cigarillo 2@.99 "", ""SKU_Code"": ""870352"", ""Total_Sales_Quantity"": 9063.0, ""Current_Stock_Level"": 0.0, ""Warehouse_Name"": ""Parkside 001""}, {""Product_ID"": 1598, ""SKU_Name"": ""Swisher Sweet Original Cigarillo 2@.99"", ""SKU_Code"": ""397422"", ""Total_Sales_Quantity"": 8373.0, ""Current_Stock_Level"": 0.0, ""Warehouse_Name"": ""Parkside 001""}, {""Product_ID"": 4854, ""SKU_Name"": ""ICEE 16 OZ"", ""SKU_Code"": """", ""Total_Sales_Quantity"": 8267.0, ""Current_Stock_Level"": -1526.0, ""Warehouse_Name"": ""Parkside 001""}, {""Product_ID"": 1938, ""SKU_Name"": ""Black & Mild PT Original"", ""SKU_Code"": ""CM-105809 , TX-259004 , MC-417816"", ""Total_Sales_Quantity"": 5883.0, ""Current_Stock_Level"": -3.0, ""Warehouse_Name"": ""Parkside 001""}, {""Product_ID"": 9253, ""SKU_Name"": ""Taffy - Single "", ""SKU_Code"": """", ""Total_Sales_Quantity"": 4174.0, ""Current_Stock_Level"": -4174.0, ""Warehouse_Name"": ""Parkside 001""}, {""Product_ID"": 15, ""SKU_Name"": ""Coffee 16 OZ"", ""SKU_Code"": """", ""Total_Sales_Quantity"": 4034.0, ""Current_Stock_Level"": 0.0, ""Warehouse_Name"": ""Parkside 001""}, {""Product_ID"": 2616, ""SKU_Name"": ""Black & Mild PT Wine"", ""SKU_Code"": ""CM-288225 , TW - 259042, MC-232173"", ""Total_Sales_Quantity"": 3662.0, ""Current_Stock_Level"": 0.0, ""Warehouse_Name"": ""Parkside 001""}, {""Product_ID"": 5676, ""SKU_Name"": ""Dutch Master Berry Fusion 2pk @ 0.99"", ""SKU_Code"": ""537902 - 203394"", ""Total_Sales_Quantity"": 3372.0, ""Current_Stock_Level"": 0.0, ""Warehouse_Name"": ""Parkside 001""}, {""Product_ID"": 3682, ""SKU_Name"": ""Black & Mild Wood Tip Original"", ""SKU_Code"": ""CM-764977 , TW-259062, MC-388223"", ""Total_Sales_Quantity"": 3304.0, ""Current_Stock_Level"": 0.0, ""Warehouse_Name"": ""Parkside 001""}, {""Product_ID"": 829, ""SKU_Name"": ""Mexico Coke 16 OZ"", ""SKU_Code"": ""TW - 50012"", ""Total_Sales_Quantity"": 3019.0, ""Current_Stock_Level"": 0.0, ""Warehouse_Name"": ""Parkside 001""}]",,"SELECT TOP 10
+    P.id AS Product_ID,
+    P.name AS SKU_Name,
+    P.code AS SKU_Code,
+    CAST(SUM(SR.amount) AS DECIMAL(18, 2)) AS Total_Sales_Quantity,
+    CAST(LatestStock.amountInStock AS DECIMAL(18, 3)) AS Current_Stock_Level,
+    W.name AS Warehouse_Name
+FROM
+    ERPLY.dbo.SalesReport AS SR
+INNER JOIN
+    ERPLY.dbo.getProducts AS P ON SR.productID = P.id
+INNER JOIN
+    ERPLY.dbo.getWarehouses AS W ON SR.WarehouseID = W.warehouseID
+INNER JOIN
+    ( -- Subquery to get the latest stock for each product in the specified warehouse
+        SELECT
+            GPS.productID,
+            GPS.WarehouseID,
+            GPS.amountInStock,
+            GPS.Date
+        FROM
+            ERPLY.dbo.getProductStock AS GPS
+        INNER JOIN
+            (SELECT productID, WarehouseID, MAX(Date) AS MaxDate
+             FROM ERPLY.dbo.getProductStock
+             GROUP BY productID, WarehouseID) AS LatestDates
+            ON GPS.productID = LatestDates.productID
+            AND GPS.WarehouseID = LatestDates.WarehouseID
+            AND GPS.Date = LatestDates.MaxDate
+    ) AS LatestStock
+    ON SR.productID = LatestStock.productID
+    AND SR.WarehouseID = LatestStock.WarehouseID
+WHERE
+    W.name = 'Parkside 001'
+    AND CAST(LatestStock.amountInStock AS DECIMAL(18, 3)) <= 0
+GROUP BY
+    P.id,
+    P.name,
+    P.code,
+    CAST(LatestStock.amountInStock AS DECIMAL(18, 3)),
+    W.name
+ORDER BY
+    Total_Sales_Quantity DESC;",76,success,2025-11-19 19:49:59.530,E3D88563-D7D0-49BD-A314-CA7B44C8FE7C,,Hourly Associate,ad19f048736c727bddabb55bf4d040f17470c48d2d5b,2025-11-19 18:43:51.610,Fivver002
+3,Which Beverage  sold the most units in Last Year?,[],,"SELECT TOP 1
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    PG.name_en AS Product_Category_Name,
+    CAST(SUM(SR.SOLD_QUANTITY) AS DECIMAL(18, 2)) AS Total_Units_Sold
+FROM
+    dbo.SALES_BY_INVOICE_ROWS AS SR
+INNER JOIN
+    dbo.getProducts AS P ON SR.PRODUCT_ID = P.id
+INNER JOIN
+    dbo.getProductCategories AS PG ON P.category_id = PG.id
+WHERE
+    PG.name_en = 'Beverage'
+    AND SR.Date >= DATEFROMPARTS(YEAR(GETDATE()) - 1, 1, 1)
+    AND SR.Date < DATEFROMPARTS(YEAR(GETDATE()), 1, 1)
+GROUP BY
+    P.code,
+    P.name,
+    PG.name_en
+ORDER BY
+    Total_Units_Sold DESC;",76,success,2025-11-19 19:49:14.940,B840BD09-A5BB-4F63-A122-015A54356260,,Hourly Associate,ad19f048736c727bddabb55bf4d040f17470c48d2d5b,2025-11-19 18:43:51.610,Fivver002
+2,Which Beverage  sold the most units in This Month?,"[{""SKU_Code"": ""TW - 380028"", ""Product_Name"": ""A&W Cream Soda 20 OZ"", ""Total_Units_Sold_This_Month"": 25.0}]",,"SELECT TOP 1
+    P.code AS SKU_Code,
+    P.name AS Product_Name,
+    CAST(SUM(R.SOLD_QUANTITY) AS DECIMAL(18, 2)) AS Total_Units_Sold_This_Month
+FROM
+    dbo.SALES_BY_INVOICE_ROWS AS R
+INNER JOIN
+    dbo.getProducts AS P
+    ON R.PRODUCT_ID = P.id
+WHERE
+    (P.name LIKE '%Beverage%' OR P.name LIKE '%Drink%' OR P.name LIKE '%Soda%')
+    AND R.Date >= DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)
+    AND R.Date < DATEADD(month, 1, DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1))
+GROUP BY
+    P.code,
+    P.name
+ORDER BY
+    Total_Units_Sold_This_Month DESC;",76,success,2025-11-19 19:45:49.780,4DA4A522-4C31-47C0-AC58-7D58BFF6A765,,Hourly Associate,ad19f048736c727bddabb55bf4d040f17470c48d2d5b,2025-11-19 18:43:51.610,Fivver002

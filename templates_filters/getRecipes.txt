@@ -1,0 +1,114 @@
+Table Name: getRecipes
+Database: ERPLY
+Schema: dbo
+
+Description:
+Recipe/service definitions linked to products in ERPLY. One row per product that has a recipe or service setup, duplicating key product attributes plus service timings, packaging, pricing, and tax fields. Join to getProducts for canonical product data; this table does not list component lines.
+
+Columns:
+- productID (bigint): Product identifier; join to getProducts.id.
+- name (varchar): Recipe/service name (usually matches product name).
+- code (varchar): Primary SKU/barcode; alt codes in code2–code8.
+- code2 (varchar): Alternate code/barcode.
+- code3 (varchar): Alternate code/barcode.
+- supplierCode (varchar): Supplier’s product code.
+- code5 (varchar): Alternate code.
+- code6 (varchar): Alternate code.
+- code7 (varchar): Alternate code.
+- code8 (varchar): Alternate code.
+- groupID (bigint): Product group ID; join to getProductGroups.group_id.
+- price (float): Base net price (excl. VAT).
+- active (bigint): Active flag (0/1).
+- displayedInWebshop (bigint): Visible in webshop (0/1).
+- seriesID (bigint): Series/collection ID (if used).
+- supplierID (bigint): Supplier ID; join to getSuppliers.supplier_id.
+- unitID (bigint): Selling unit ID; join to getProductUnits.unit_id.
+- vatrateID (bigint): VAT/tax rate ID.
+- hasQuickSelectButton (bigint): Quick-select button shown (0/1).
+- isGiftCard (bigint): Gift card flag (0/1).
+- nonDiscountable (bigint): Discounts not allowed (0/1).
+- nonRefundable (bigint): Returns not allowed (0/1).
+- manufacturerName (varchar): Manufacturer name.
+- priorityGroupID (varchar): Priority group ID; join to getProductPriorityGroups (cast if numeric).
+- countryOfOriginID (varchar): Country-of-origin ID/code.
+- brandID (bigint): Brand ID; join to getBrands.brand_id.
+- length (varchar): Length (string; unit per account).
+- width (varchar): Width (string).
+- height (varchar): Height (string).
+- netWeight (varchar): Net weight (string).
+- grossWeight (varchar): Gross weight (string).
+- volume (varchar): Volume (string).
+- locationInWarehouseID (varchar): Location slot ID (string).
+- locationInWarehouseName (varchar): Location name.
+- locationInWarehouseText (varchar): Location free-text.
+- description (varchar): Description (default language).
+- longdesc (varchar): Long description (default language).
+- descriptionENG (varchar): Description (EN).
+- longdescENG (varchar): Long description (EN).
+- descriptionRUS (varchar): Description (RU).
+- longdescRUS (varchar): Long description (RU).
+- descriptionFIN (varchar): Description (FI).
+- longdescFIN (varchar): Long description (FI).
+- isUsedProduct (bigint): Used/secondhand product flag (0/1).
+- containerID (bigint): Container/packaging ID.
+- cost (float): Base cost (basis per account).
+- hasSerialNumbers (bigint): Serial numbers tracked (0/1).
+- soldInPackages (bigint): Sold in packages only (0/1).
+- added (bigint): Created timestamp (Unix epoch; confirm s vs ms).
+- addedByUsername (varchar): Creator username.
+- lastModified (bigint): Last modified timestamp (Unix epoch).
+- lastModifiedByUsername (varchar): Last modifier username.
+- vatrate (float): VAT rate percent.
+- priceWithVat (float): Price including VAT.
+- unitName (varchar): Unit name (denormalized).
+- brandName (varchar): Brand name (denormalized).
+- seriesName (varchar): Series/collection name.
+- groupName (varchar): Product group name (denormalized).
+- supplierName (varchar): Supplier name (denormalized).
+- categoryID (bigint): Category ID; join to getProductCategories.category_id.
+- categoryName (varchar): Category name (denormalized).
+- status (varchar): Status (e.g., ACTIVE/ARCHIVED).
+- taxFree (bigint): Tax-free flag (0/1).
+- isRegularGiftCard (bigint): Regular gift card flag (0/1).
+- nonStockProduct (bigint): Not tracked in stock (0/1; services).
+- cashierMustEnterPrice (bigint): Price entered at POS (0/1).
+- rewardPointsNotAllowed (bigint): Loyalty points not awarded (0/1).
+- reorderMultiple (bigint): Reorder quantity multiple.
+- packagingType (varchar): Packaging type label.
+- attributes (varchar): Custom attributes (JSON/string).
+- backbarCharges (bigint): Salon “backbar” charges enabled (0/1).
+- lengthInMinutes (bigint): Service duration main part (minutes).
+- setupTimeInMinutes (bigint): Service setup time (minutes).
+- cleanupTimeInMinutes (bigint): Service cleanup time (minutes).
+- walkInService (bigint): Service supports walk-ins (0/1).
+- longAttributes (varchar): Extended attributes (JSON/string).
+- type (varchar): Item type (service/bundle/stock/etc.).
+- serviceDuration (varchar): Service duration text (parse to minutes if needed).
+- itemLevelPromotionsDisabled (varchar): Disable item-level promos (0/1 or text).
+- registryNumber (varchar): Registry/licensing number.
+- alcoholPercentage (varchar): Alcohol % (string).
+- batches (varchar): Batch/lot setting or data.
+- exciseDeclaration (varchar): Excise declaration number.
+- exciseFermentedProductUnder6 (varchar): Excise flag/value.
+- exciseWineOver6 (varchar): Excise flag/value.
+- exciseFermentedProductOver6 (varchar): Excise flag/value.
+- exciseIntermediateProduct (varchar): Excise flag/value.
+- exciseOtherAlcohol (varchar): Excise flag/value.
+- excisePackaging (varchar): Excise packaging flag/value.
+- images (varchar): Image URLs/metadata (JSON/list).
+- locationInWarehouse (varchar): Location text (duplicate/convenience).
+
+Notes:
+- Primary key: productID. Grain: 1 row per product with a recipe/service definition.
+- Core joins:
+  - productID → getProducts.id
+  - groupID → getProductGroups.group_id; categoryID → getProductCategories.category_id
+  - brandID → getBrands.brand_id; supplierID → getSuppliers.supplier_id
+  - unitID → getProductUnits.unit_id; seriesID → getSeries.series_id (if available)
+  - containerID → getContainerInfo.containerID (if available)
+- Denormalized display fields: groupName, brandName, unitName, supplierName, categoryName; prefer joining to dimension tables for canonical values.
+- Pricing/tax: price is net; priceWithVat includes VAT; vatrate/vatrateID give tax details. Price lists can override via getPriceListPrices and customer/group settings.
+- Service scheduling: lengthInMinutes, setup/cleanupTimeInMinutes, walkInService support booking logic.
+- Data types: Many booleans are BIGINT (0/1). Some IDs are VARCHAR—CAST to BIGINT for joins where needed.
+- Timestamps: Convert added/lastModified with DATEADD(SECOND, value, '1970-01-01') (adjust if milliseconds).
+- Caveats: This table does not list component lines/quantities for recipes; use dedicated component/BOM tables if present (e.g., package/recipe components).

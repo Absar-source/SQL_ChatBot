@@ -1,0 +1,117 @@
+Table Name: getRelatedFiles
+Database: ERPLY
+Schema: dbo
+
+Description:
+Per‑product related files/attachments from ERPLY (e.g., manuals, spec sheets, certificates). Typically one row per product that has attachments, with many denormalized product attributes. Use relatedFiles to extract individual file records.
+
+Columns:
+- productID (bigint): Product identifier; join to getProducts.id.
+- name (varchar): Product name (denormalized).
+- code (varchar): Primary SKU/barcode.
+- code2 (varchar): Alternate code/barcode.
+- code3 (varchar): Alternate code/barcode.
+- supplierCode (varchar): Supplier’s product code.
+- code5 (varchar): Alternate code.
+- code6 (varchar): Alternate code.
+- code7 (varchar): Alternate code.
+- code8 (varchar): Alternate code.
+- groupID (bigint): Product group ID.
+- price (float): Base net price (excl. VAT).
+- active (bigint): Active flag (0/1).
+- displayedInWebshop (bigint): Webshop visibility (0/1).
+- seriesID (bigint): Series/collection ID.
+- supplierID (bigint): Supplier ID.
+- unitID (bigint): Selling unit ID.
+- vatrateID (bigint): VAT/tax rate ID.
+- hasQuickSelectButton (bigint): Quick‑select button shown (0/1).
+- isGiftCard (bigint): Gift card flag (0/1).
+- nonDiscountable (bigint): Discounts not allowed (0/1).
+- nonRefundable (bigint): Returns not allowed (0/1).
+- manufacturerName (varchar): Manufacturer name.
+- priorityGroupID (varchar): Priority group ID (text/numeric).
+- countryOfOriginID (varchar): Country of origin code/ID.
+- brandID (bigint): Brand ID.
+- length (varchar): Item length (string; unit per account).
+- width (varchar): Item width (string).
+- height (varchar): Item height (string).
+- netWeight (varchar): Item net weight (string).
+- grossWeight (varchar): Item gross weight (string).
+- volume (varchar): Item volume (string).
+- locationInWarehouseID (varchar): Location slot ID (string).
+- locationInWarehouseName (varchar): Location name.
+- locationInWarehouseText (varchar): Location free‑text.
+- description (varchar): Description (default language).
+- longdesc (varchar): Long description (default language).
+- descriptionENG (varchar): Description (EN).
+- longdescENG (varchar): Long description (EN).
+- descriptionRUS (varchar): Description (RU).
+- longdescRUS (varchar): Long description (RU).
+- descriptionFIN (varchar): Description (FI).
+- longdescFIN (varchar): Long description (FI).
+- isUsedProduct (bigint): Used/secondhand flag (0/1).
+- containerID (bigint): Container/packaging ID.
+- cost (float): Base cost (basis per account).
+- hasSerialNumbers (bigint): Serial numbers tracked (0/1).
+- soldInPackages (bigint): Sold only in packages (0/1).
+- added (bigint): Created timestamp (Unix epoch; confirm s/ms).
+- addedByUsername (varchar): Creator username.
+- lastModified (bigint): Last modified timestamp (Unix epoch).
+- lastModifiedByUsername (varchar): Last modifier username.
+- vatrate (float): VAT rate percent.
+- priceWithVat (float): Base price incl. VAT.
+- unitName (varchar): Unit name (denormalized).
+- brandName (varchar): Brand name (denormalized).
+- seriesName (varchar): Series/collection name.
+- groupName (varchar): Product group name (denormalized).
+- supplierName (varchar): Supplier name (denormalized).
+- categoryID (bigint): Category ID.
+- categoryName (varchar): Category name (denormalized).
+- status (varchar): Status (e.g., ACTIVE/ARCHIVED).
+- taxFree (bigint): Tax‑free flag (0/1).
+- isRegularGiftCard (bigint): Regular gift card flag (0/1).
+- nonStockProduct (bigint): Not tracked in stock (services) (0/1).
+- cashierMustEnterPrice (bigint): Price entered at POS (0/1).
+- rewardPointsNotAllowed (bigint): Loyalty points not awarded (0/1).
+- reorderMultiple (bigint): Reorder quantity multiple.
+- packagingType (varchar): Packaging type label.
+- attributes (varchar): Custom attributes (JSON/string).
+- backbarCharges (bigint): Salon backbar charges flag (0/1).
+- lengthInMinutes (bigint): Service duration main part (minutes).
+- setupTimeInMinutes (bigint): Setup time (minutes).
+- cleanupTimeInMinutes (bigint): Cleanup time (minutes).
+- walkInService (bigint): Walk‑in service flag (0/1).
+- longAttributes (varchar): Extended attributes (JSON/string).
+- relatedFiles (varchar): Related file list (JSON/CSV; e.g., [{id,name,url,type}]); parse and explode for file‑level rows.
+- type (varchar): Item type (stock/service/bundle/etc.).
+- serviceDuration (varchar): Service duration text.
+- itemLevelPromotionsDisabled (varchar): Disable item‑level promos (flag/text).
+- registryNumber (varchar): Registry/licensing number.
+- alcoholPercentage (varchar): Alcohol % (string).
+- batches (varchar): Batch/lot setting or data.
+- exciseDeclaration (varchar): Excise declaration number.
+- exciseFermentedProductUnder6 (varchar): Excise flag/value.
+- exciseWineOver6 (varchar): Excise flag/value.
+- exciseFermentedProductOver6 (varchar): Excise flag/value.
+- exciseIntermediateProduct (varchar): Excise flag/value.
+- exciseOtherAlcohol (varchar): Excise flag/value.
+- excisePackaging (varchar): Excise packaging flag/value.
+- images (varchar): Image URLs/metadata (JSON/list).
+- locationInWarehouse (varchar): Location text (duplicate/convenience).
+
+Notes:
+- Primary key: productID. Grain: 1 row per product that has related files (attachments).
+- Core joins:
+  - productID → getProducts.id
+  - category/brand/group/supplier/unit → respective dimension tables (if needed)
+- Using relatedFiles:
+  - Parse with OPENJSON/STRING_SPLIT to get (productID, file_id, file_name, url, type) for PDP downloads, POS links, or marketing assets.
+  - images may duplicate some assets; relatedFiles typically includes non‑image documents (PDFs, manuals, certificates).
+- Data types:
+  - Booleans are BIGINT (0/1); CAST to BIT. Monetary fields are FLOAT; CAST to DECIMAL if used.
+  - added/lastModified are Unix epoch; convert with DATEADD.
+- Common filters:
+  - active = 1, status = 'ACTIVE', displayedInWebshop = 1, filter by file type (e.g., 'manual', 'msds') after parsing.
+- Caveats:
+  - relatedFiles format may vary by ETL (CSV vs JSON). Standardize to JSON for robust parsing.
+  - Denormalized names (brandName, groupName, unitName, supplierName) are for display; prefer joining to dimensions for canonical values.

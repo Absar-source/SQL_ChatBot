@@ -1,0 +1,21 @@
+vanna 
+chromadb
+google-generativeai
+vertexai
+requests
+pyodbc
+# Core framework
+Flask
+Flask-Session
+
+# Utilities
+python-dotenv
+
+# Optional (if you use JSON or date utilities explicitly)
+simplejson==3.19.2
+
+# transformers model downloads pakage
+transformers
+torch
+accelerate
+bitsandbytes

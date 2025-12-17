@@ -1,0 +1,54 @@
+Table Name: getSuppliers
+Database: ERPLY
+Schema: dbo
+
+Description:
+Supplier (vendor) master data from ERPLY. One row per supplier with identity, contact info, grouping, country/currency, EDI/GLN details, and custom attributes. Used to join purchase documents and to label products by supplier.
+
+Columns:
+- id (bigint): Internal row ID from source; prefer supplierID as the business key.
+- supplierID (bigint): Supplier ID (primary key for joins).
+- supplierType (varchar): Supplier type (e.g., company/person; confirm enum).
+- fullName (varchar): Display name (person or company).
+- companyName (varchar): Legal/company name.
+- firstName (varchar): First name (for person suppliers).
+- lastName (varchar): Last name (for person suppliers).
+- groupID (bigint): Supplier group ID (if groups are used).
+- groupName (varchar): Supplier group name (denormalized).
+- phone (varchar): Phone number (PII).
+- mobile (varchar): Mobile phone (PII).
+- email (varchar): Email address (PII).
+- vatrateID (bigint): Default VAT/tax rate ID for this supplier.
+- fax (varchar): Fax number.
+- code (varchar): External code/account number.
+- integrationCode (varchar): External system identifier.
+- countryID (bigint): Country lookup ID.
+- docuraEDIEnabled (bigint): Docura EDI enabled flag (0/1).
+- countryName (varchar): Country name (denormalized).
+- countryCode (varchar): Country code (ISO 3166-1 alpha-2).
+- address (varchar): Supplier address (single string).
+- currencyCode (varchar): Default currency (ISO 4217, e.g., EUR).
+- GLN (varchar): Global Location Number (EDI identifier).
+- deliveryTermsID (float): Delivery terms (Incoterms) ID; CAST to INT/BIGINT.
+- attributes (varchar): Custom fields (JSON/list).
+
+Notes:
+- Primary key: supplierID. Grain: 1 row per supplier.
+- Core joins:
+  - PURCHASE_BY_INVOICE.SUPPLIER_ID → getSuppliers.supplierID (CAST as BIGINT if needed)
+  - PURCHASE_BY_INVOICE_ROWS.SUPPLIER_ID → getSuppliers.supplierID
+  - getProducts.supplier_id → getSuppliers.supplierID
+- Other lookups:
+  - vatrateID → TaxRates (if available)
+  - deliveryTermsID → DeliveryTerms (if available)
+  - countryID/countryCode → Countries (if available)
+- Data types:
+  - Boolean flags (docuraEDIEnabled) are 0/1; CAST to BIT for clarity.
+  - deliveryTermsID is FLOAT in this schema; normalize to INT/BIGINT for joins.
+- PII/guardrails:
+  - phone, mobile, email, address are sensitive; mask or exclude in outputs.
+- Common filters:
+  - supplierType, groupID/groupName, countryCode, currencyCode, active suppliers per your business rules.
+- Caveats:
+  - id may mirror supplierID in some loads; always join on supplierID.
+  - attributes may contain additional IDs/settings; parse JSON when needed.

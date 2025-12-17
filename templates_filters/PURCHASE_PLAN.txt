@@ -1,0 +1,18 @@
+Table Name: PURCHASE_PLAN
+Database: ERPLY
+Schema: dbo
+
+Description:
+This table appears to be used for budget, forecasting, or planning purposes related to purchases, focusing on vendors, locations, and monthly budgets [12, 13].
+
+Columns:
+- Managed By (varchar): User or system responsible for managing this plan [12, 13].
+- Vendor Name (varchar): Name of the supplier/vendor [12, 13].
+- Location (varchar): Store or warehouse associated with the budget [12, 13].
+- Month (datetime): The month this plan or budget applies to [12, 13].
+- Budget (varchar): The budgeted amount for the period [12, 13].
+
+Notes:
+- Grain: Typically one row per Vendor/Location/Month combination [12, 13].
+- Use Case: Used for variance analysis (comparing actual purchases against budgeted amounts).
+- Joins: Requires fuzzy matching or use of lookup tables to connect 'Vendor Name' and 'Location' to their re

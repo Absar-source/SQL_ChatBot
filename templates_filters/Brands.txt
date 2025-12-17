@@ -1,0 +1,24 @@
+Table Name: Brands
+Database: ERPLY
+Schema: dbo
+
+Description:
+Brand master list from ERPLY. One row per brand with name, optional description, and audit metadata. Used to label products and enable brand-level reporting and filtering.
+
+Columns:
+- id (bigint): Brand ID (primary key).
+- description (varchar): Brand description/notes.
+- name (varchar): Brand name/label.
+- added (bigint): Created timestamp (Unix epoch; confirm seconds vs milliseconds).
+- addedby (varchar): Username/login that created the brand.
+- changed (bigint): Last modified timestamp (Unix epoch).
+- changedby (varchar): Username/login that last modified the brand.
+
+Notes:
+- Primary key: id. Grain: 1 row per brand.
+- Core joins:
+  - getProducts.brand_id → Brands.id
+  - brandID in product child tables (e.g., getStockInfo, getFIFOCost, getMatrixVariations, etc.) → Brands.id
+- Timestamps: Convert with DATEADD(SECOND, added, '1970-01-01') (adjust if milliseconds).
+- Common filters: name LIKE '%...%'; id IN (...) for brand-specific analyses.
+- Caveats: name may not be unique across accounts; always join by id.

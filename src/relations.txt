@@ -1,0 +1,64 @@
+Sales:
+ - SalesDocuments
+   - sales report
+	- SALES_BY_HOUR
+	- SALES_BY_INVOICE_ROWS
+	- SALES_BY_INVOICE
+
+ - getCustomers
+   - getCustomerGroups
+
+ - getProducts
+   - getRecipes 
+   - getContainerInfo 
+   - getStockInfo
+   - getFIFOCost 
+   - getMatrixVariations 
+   - getPackageInfo
+   - getReplacementProducts 
+   - getRelatedProducts 
+   - getParameters 
+   - getPackagingMaterials 
+   - getRelatedFiles 
+   - getPriceListPrices 
+
+   # this api find in getproducts tables columns 
+   - getProductStock
+   - getProductCategories
+   - getProductGroups
+   - getBrands
+   - getProductUnits
+   - getSuppliers
+
+ - getProductGroups
+   - getProductPriorityGroups	
+
+
+Invetory:
+  - getWarehouses
+  - getStocktakings
+
+
+
+Customer:
+  - getCustomers
+  - getCustomerGroups
+  - getAddresses 
+  - getAddressTypes
+  - 
+
+  - saveInvertoryRegistration --> (only sub-tables included)
+	- getInventoryWriteOffs
+	- getInventoryRegistrations
+
+
+company:
+  - getEmployees
+  - 
+
+Reports:
+  - getSalesReport
+  - getPurchaseReport
+    - PURCHASE_BY_INVOICE_ROWS
+    - PURCHASE_BY_INVOICE
+    - 

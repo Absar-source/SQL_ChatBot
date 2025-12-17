@@ -1,0 +1,33 @@
+Table Name: Purchase
+Database: ERPLY
+Schema: dbo
+
+Description:
+This table stores the header details for Purchase Documents (invoices, orders, returns) [1, 2]. It includes meta-information, links to the supplier and warehouse, confirmation status, and document totals [3-6].
+
+Columns:
+- id (bigint): Unique identifier for the Purchase Document (primary key) [3, 5].
+- number (varchar): The document number [3, 5].
+- warehouseID (bigint): ID of the warehouse where the goods were received [3, 5].
+- warehouseName (varchar): Name of the receiving warehouse [3, 5].
+- time (varchar): Time of the transaction/document creation [3, 5].
+- Date (datetime): The official date of the document [7, 8].
+- inventoryTransactionDate (varchar): Date the inventory transaction occurred [3, 5].
+- supplierID (bigint): ID of the supplier [3, 5].
+- supplierName (varchar): Name of the supplier [3, 5].
+- confirmed (bigint): Status flag indicating if the document has been confirmed [4, 6].
+- type (varchar): Document type (e.g., invoice, order, return) [7, 8].
+- status (varchar): Current status of the document [7, 8].
+- netTotal (float): Total value before tax/VAT [7, 8].
+- total (float): Grand total value (netTotal + vatTotal) [7, 8].
+- additionalCosts (bigint): Additional costs associated with the purchase [7, 8].
+- lastModified (bigint): Last modified timestamp (Unix epoch) [4, 6].
+- rows (varchar): Contains details about the document rows (often stored as a string/JSON) [7, 8].
+
+Notes:
+- Primary key: id [3, 5].
+- Core joins:
+  - Purchase.supplierID → getSuppliers.id (or supplierID) [3, 5].
+  - Purchase.warehouseID → getWarehouses.warehouseID [3, 5].
+- This table contains the overall financial summary of the purchase before itemizing [7, 8].
+- The API includes functions to manage this data, such as savePurchaseDocument (create/update) [2] and deletePurchaseDocument [1].

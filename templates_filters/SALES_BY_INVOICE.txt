@@ -1,0 +1,43 @@
+Table Name: SALES_BY_INVOICE
+Database: ERPLY
+Schema: dbo
+
+Description:
+Invoice header–level sales facts aggregated from invoice line items. One row per sales document (invoice/return), with totals for quantities, net sales, discounts, costs, and margins. Used for customer-, warehouse-, and date-level invoice analysis and for reproducing header-level parts of getSalesReport.
+
+Columns:
+- SALES_DOCUMENT_ID (float): Sales document ID; join to SalesDocuments.id (CAST to BIGINT).
+- CUSTOMER_ID (float): Customer ID; join to getCustomers.clientID (CAST to BIGINT).
+- SALES_DOCUMENT (varchar): Human-readable invoice number (SalesDocuments.number).
+- CUSTOMER (varchar): Customer name (denormalized).
+- SOLD_QUANTITY (float): Total quantity on the invoice (negative for returns).
+- PURCHASE_VALUE (float): Total purchase/COGS value summed over lines.
+- WAREHOUSE_VALUE (float): Total warehouse stock valuation summed over lines.
+- NET_SALES_TOTAL (float): Net sales total excluding VAT for the invoice.
+- DISCOUNT_TOTAL (float): Total discount amount on the invoice.
+- DISCOUNT_PERCENTAGE (varchar): Overall discount percent (text numeric); CAST to DECIMAL for math.
+- SALES_PROFIT (float): Profit on the invoice (e.g., NET_SALES_TOTAL − cost basis).
+- PROFIT_PERCENT (float): Profit as a percent of net sales.
+- MARKUP_PERCENT (float): Markup as a percent of cost.
+- Date (date): Invoice date.
+- WarehouseID (varchar): Warehouse/store identifier; CAST to numeric to join to getWarehouses.
+
+Notes:
+- Grain: 1 row per invoice (header). Primary key: SALES_DOCUMENT_ID.
+- Foreign keys:
+  - SALES_DOCUMENT_ID → SalesDocuments.id
+  - CUSTOMER_ID → getCustomers.clientID
+  - WarehouseID → getWarehouses.warehouseID
+- Relationships:
+  - Join to SalesDocuments for type, invoiceState, paymentStatus, employeeID, POS, currencyCode/currencyRate.
+  - Join to SALES_BY_INVOICE_ROWS via SALES_DOCUMENT_ID for product-level breakdowns (needed to mirror product filters in getSalesReport).
+- Filters (align with getSalesReport):
+  - Date BETWEEN @start AND @end; WarehouseID IN (...); CUSTOMER_ID IN (...)
+  - For product/category/brand filters, join through SALES_BY_INVOICE_ROWS → getProducts.
+  - For document-type/status filters, use attributes from SalesDocuments.
+- Data types/currency:
+  - IDs stored as FLOAT/VARCHAR—normalize (CAST/CONVERT) before joining.
+  - Monetary values are in the document’s currency; convert with SalesDocuments.currencyRate if needed.
+- Caveats:
+  - Returns may appear as negative quantities/amounts or as a distinct document type.
+  - Denormalized text fields (CUSTOMER, SALES_DOCUMENT) are for display; prefer dimension joins for canonical values.

@@ -1,0 +1,46 @@
+Table Name: getEmployees
+Database: ERPLY
+Schema: dbo
+
+Description:
+Employee/user master from ERPLY. One row per employee with identity, login, contact info, assigned POS/warehouses, and audit metadata. Used to attribute sales, stocktaking actions, and document modifications.
+
+Columns:
+- id (bigint): Internal row ID; not used for business joins.
+- employeeID (varchar): Employee identifier (primary business key for joins).
+- fullName (varchar): Full display name.
+- employeeName (varchar): Alternate/full name field (often same as fullName).
+- firstName (varchar): Given name.
+- lastName (varchar): Family name.
+- phone (varchar): Phone number (PII).
+- mobile (varchar): Mobile phone (PII).
+- email (varchar): Email address (PII).
+- fax (varchar): Fax number.
+- code (varchar): Employee code/external identifier.
+- drawerID (varchar): POS cash drawer identifier.
+- lastModified (bigint): Last modified timestamp (Unix epoch; seconds/ms—confirm).
+- lastModifiedByUserName (varchar): Username who performed last modification.
+- userID (varchar): Linked application user account ID.
+- username (varchar): Login/username.
+- userGroupID (varchar): Permission/user group ID.
+- pointsOfSale (varchar): POS IDs list (CSV/JSON).
+- warehouses (varchar): Warehouse/store IDs list (CSV/JSON).
+- gender (varchar): Gender.
+
+Notes:
+- Primary key: employeeID. Grain: 1 row per employee. id is surrogate.
+- Core joins:
+  - SalesDocuments.employeeID → getEmployees.employeeID
+  - SalesDocuments.packerID → getEmployees.employeeID
+  - getStocktakings.addedByEmployeeID / confirmedByEmployeeID → getEmployees.employeeID
+  - getAddresses.lastModifierEmployeeID → getEmployees.employeeID
+  - SalesDocuments.lastModifierUsername → getEmployees.username (when employeeID not available)
+- Lists/normalization:
+  - pointsOfSale/warehouses are string lists; split with STRING_SPLIT/OPENJSON and CAST IDs as needed.
+- Data types:
+  - Many ID fields here are varchar; align types when joining to BIGINT IDs in facts.
+  - Convert lastModified with DATEADD(SECOND, CAST(value AS BIGINT), '1970-01-01') (adjust if ms).
+- PII/guardrails:
+  - phone, mobile, email are sensitive—mask or exclude in outputs.
+- Common filters:
+  - warehouses includes @warehouseID; pointsOfSale includes @posID; username/userGroupID filters for permissions/reporting.

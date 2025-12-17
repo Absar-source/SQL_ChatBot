@@ -1,0 +1,41 @@
+Table Name: PURCHASE_BY_INVOICE
+Database: ERPLY
+Schema: dbo
+
+Description:
+Purchase invoice header–level facts aggregated from purchase line items. One row per supplier invoice/return with totals for quantities, net/gross amounts, taxes, additional costs, and warehouse valuation. Used for supplier spend analysis and reconciliation with item-level purchases.
+
+Columns:
+- level_0 (bigint): Technical/staging index from source; not a business key.
+- index (bigint): ETL/surrogate row index; not a business key.
+- PURCHASE_DOCUMENT_ID (float): Purchase document (invoice) ID; primary key; join to PURCHASE_BY_INVOICE_ROWS.PURCHASE_DOCUMENT_ID (CAST to BIGINT).
+- SUPPLIER_ID (float): Supplier ID; join to getSuppliers.supplier_id (CAST to BIGINT).
+- DATE (datetime): Purchase invoice date/time (store/account local time; confirm).
+- WAREHOUSE_ID (float): Receiving warehouse/location ID; join to getWarehouses.warehouseID (CAST to BIGINT).
+- INVOICE (varchar): Supplier’s invoice number/reference.
+- SUPPLIER (varchar): Supplier name (denormalized).
+- PURCHASED_QUANTITY (float): Total quantity on the invoice (negative for returns/credits).
+- PURCHASE_VALUE (float): Net purchase amount excluding tax (sum of line NET amounts).
+- ADDITIONAL_COSTS (float): Extra costs (e.g., freight/fees) allocated to the invoice.
+- NET_TOTAL_AND_COSTS (float): PURCHASE_VALUE + ADDITIONAL_COSTS (net before tax).
+- PURCHASE_TAX (float): Total tax/VAT on the invoice.
+- PURCHASE_TOTAL_WITH_TAX (float): Gross total including tax.
+- WAREHOUSE_VALUE (float): Inventory valuation posted to stock for all lines.
+
+Notes:
+- Primary key: PURCHASE_DOCUMENT_ID. Grain: 1 row per purchase invoice/credit.
+- Foreign keys:
+  - SUPPLIER_ID → getSuppliers.supplier_id
+  - WAREHOUSE_ID → getWarehouses.warehouseID
+  - PURCHASE_DOCUMENT_ID ↔ PURCHASE_BY_INVOICE_ROWS.PURCHASE_DOCUMENT_ID (detail lines)
+- Relationships:
+  - This is the header summary for getPurchaseReport. Use PURCHASE_BY_INVOICE_ROWS for product-level filters/breakdowns; aggregate rows to reproduce header metrics.
+- Common filters: DATE BETWEEN @start AND @end, SUPPLIER_ID IN (...), WAREHOUSE_ID IN (...), PURCHASE_DOCUMENT_ID IN (...).
+- Data types:
+  - IDs stored as FLOAT—CAST/CONVERT to BIGINT for joins.
+  - Monetary fields are FLOAT—prefer DECIMAL for aggregation and ratio calculations.
+- Currency/time zone: Amounts reflect the account/store’s currency; if multi-currency is used, join to the relevant header/source table for currencyCode/rate (if available). DATE is in store local time unless normalized.
+- Caveats:
+  - Returns/credit invoices may appear as negative quantities/amounts.
+  - Denormalized fields (SUPPLIER, INVOICE) are for display; prefer dimension joins for canonical attributes.
+  - ADDITIONAL_COSTS can be zero or allocated variably depending on account settings.

@@ -1,0 +1,126 @@
+Table Name: getProducts
+Database: ERPLY
+Schema: dbo
+
+Description:
+Product master for ERPLY: goods, services, gift cards, and variants. Contains identification, categorization, base pricing/tax, brand/supplier, dimensions/weights, deposit/packaging details, and status flags. Used to join sales lines, price lists, stock info, and product analytics.
+
+Columns:
+- id (bigint): Product ID (primary key; join from facts).
+- type (varchar): Product type (stock, service, bundle, gift_card, variant).
+- group_id (bigint): Product group ID; merchandising group.
+- unit_id (bigint): Selling unit ID (piece/kg/etc.).
+- name (varchar): Product name.
+- description (varchar): Product description.
+- code (varchar): Primary SKU/barcode.
+- code2 (varchar): Alternate code/barcode.
+- code3 (varchar): Alternate code/barcode.
+- code5 (varchar): Alternate code/barcode.
+- code6 (varchar): Alternate code/barcode.
+- code7 (varchar): Alternate code/barcode.
+- code8 (varchar): Alternate code/barcode.
+- extra_field1_id (bigint): Extra attribute lookup ID 1.
+- extra_field2_id (bigint): Extra attribute lookup ID 2.
+- extra_field3_id (bigint): Extra attribute lookup ID 3.
+- extra_field4_id (bigint): Extra attribute lookup ID 4.
+- supplier_code (varchar): Supplier-specific code.
+- tax_rate_id (bigint): VAT/tax rate ID.
+- price (float): Base net price (excl. VAT).
+- suggested_retail_price (bigint): MSRP; often in minor units.
+- price_with_tax (float): Base price including VAT.
+- net_weight (float): Net weight (unit per account).
+- gross_weight (float): Gross weight incl. packaging.
+- length (bigint): Product length (unit per account).
+- width (bigint): Product width.
+- height (bigint): Product height.
+- is_gift_card (bigint): Gift card flag (0/1).
+- non_discountable (bigint): Discounts not allowed (0/1).
+- non_refundable (bigint): Returns not allowed (0/1).
+- volume (bigint): Product volume (unit per account).
+- category_id (bigint): Category ID.
+- brand_id (bigint): Brand ID.
+- supplier_id (bigint): Supplier ID.
+- priority_group_id (bigint): Priority group ID.
+- country_of_origin_id (bigint): Country of origin ID.
+- manufacturer_name (varchar): Manufacturer name.
+- cost (float): Product cost (basis per account).
+- status (varchar): Status (active/archived/etc.).
+- displayed_in_webshop (bigint): Visible in webshop (0/1).
+- sold_in_packages (bigint): Sold only in packages (0/1).
+- location_in_warehouse_id (bigint): Warehouse location slot ID.
+- location_in_warehouse_text (varchar): Warehouse location text.
+- parent_product_id (bigint): Parent (matrix/bundle) product ID.
+- deposit_fee_id (bigint): Deposit/bottle fee ID.
+- family_id (bigint): Product family ID.
+- age_restriction (bigint): Minimum age requirement.
+- packing_not_required (bigint): Packing not required (0/1).
+- has_serial_numbers (bigint): Serial numbers tracked (0/1).
+- is_used_product (bit): Used/secondhand product flag.
+- delivery_time (varchar): Delivery time or SLA text.
+- packaging_type (varchar): Packaging type label.
+- alcohol_registry_number (varchar): Alcohol registry ID.
+- alcohol_percentage (varchar): Alcohol content percent.
+- batches (varchar): Batch/lot info or setting.
+- excise_declaration_number (varchar): Excise declaration number.
+- tax_free (bigint): Tax-free flag (0/1).
+- is_regular_gift_card (bigint): Regular gift card flag (0/1).
+- reward_points_not_allowed (bigint): Loyalty points not awarded (0/1).
+- non_stock_product (bigint): Not tracked in stock (service) (0/1).
+- cashier_must_enter_price (bigint): Price entered at POS (0/1).
+- labels_not_needed (bigint): Labels not required (0/1).
+- deposit_fee_amount (bigint): Deposit fee amount (often minor units).
+- product_reorder_multiples (bigint): Reorder quantity multiple.
+- sales_package_paper_and_cardboard_mono (bigint): Packaging material amount.
+- sales_package_clear_brown_glass (bigint): Packaging material amount.
+- sales_package_green_other_glass (bigint): Packaging material amount.
+- sales_package_plastic_pp_pe (bigint): Packaging material amount.
+- sales_package_plastic_pet (bigint): Packaging material amount.
+- sales_package_metal_fe (bigint): Packaging material amount.
+- sales_package_metal_al (bigint): Packaging material amount.
+- sales_package_other_metal (bigint): Packaging material amount.
+- sales_package_cardboard (bigint): Packaging material amount.
+- sales_package_wood (bigint): Packaging material amount.
+- group_package_paper (bigint): Packaging material amount.
+- group_package_plastic (bigint): Packaging material amount.
+- group_package_metal (bigint): Packaging material amount.
+- group_package_wood (bigint): Packaging material amount.
+- group_package_ferrous_metal (bigint): Packaging material amount.
+- group_package_non_ferrous_metal (bigint): Packaging material amount.
+- transport_package_wood (bigint): Packaging material amount.
+- transport_package_plastic (bigint): Packaging material amount.
+- transport_package_cardboard (bigint): Packaging material amount.
+- transport_package_ferrous_metal (bigint): Packaging material amount.
+- transport_package_non_ferrous_metal (bigint): Packaging material amount.
+- added (bigint): Created timestamp (Unix epoch; confirm ms vs s).
+- addedby (varchar): User who created the product.
+- changed (bigint): Last modified timestamp (Unix epoch).
+- changedby (varchar): User who last modified the product.
+
+Notes:
+- Primary key: id. Grain: 1 row per product/variant.
+- Core joins:
+  - SALES_BY_INVOICE_ROWS.PRODUCT_ID → getProducts.id
+  - SalesReport.productID → getProducts.id
+  - getProductStock.product_id → getProducts.id
+  - parent_product_id → getProducts.id (parent variant/matrix)
+- Lookups:
+  - group_id → getProductGroups.group_id
+  - priority_group_id → getProductPriorityGroups.priority_group_id
+  - unit_id → getProductUnits.unit_id
+  - category_id → getProductCategories.category_id
+  - brand_id → getBrands.brand_id
+  - supplier_id → getSuppliers.supplier_id
+  - tax_rate_id → TaxRates.tax_rate_id (if available)
+  - deposit_fee_id → DepositFees.deposit_fee_id (if available)
+- Related detail tables (by product id): getRecipes, getContainerInfo, getStockInfo, getFIFOCost, getMatrixVariations, getPackageInfo, getReplacementProducts, getRelatedProducts, getParameters, getPackagingMaterials, getRelatedFiles, getPriceListPrices.
+- Pricing:
+  - price/price_with_tax are base; price lists override via getPriceListPrices and customer group/pricelist settings.
+- Data types:
+  - Monetary/quantities are FLOAT/BIGINT; prefer DECIMAL for calculations.
+  - Many flags stored as BIGINT (0/1); CAST to BIT for clarity.
+- Common filters:
+  - status = 'ACTIVE', displayed_in_webshop = 1, non_stock_product (services), has_serial_numbers, brand/category/group/supplier.
+- Caveats:
+  - Units for dimensions/weights/packaging are account-specific; standardize centrally.
+  - suggested_retail_price and deposit_fee_amount may be stored in minor units.
+  - For services, non_stock_product = 1 and type typically 'service'.

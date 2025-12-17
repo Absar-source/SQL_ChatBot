@@ -1,0 +1,139 @@
+Table Name: getPackageInfo
+Database: ERPLY
+Schema: dbo
+
+Description:
+Packaging definitions per product. Typically one row per product × package (e.g., box/case), with packaging dimensions, weights, quantities, and many denormalized product attributes. Use to determine units per package, carton/pallet sizes, and logistics details.
+
+Columns:
+- index (bigint): ETL row index; not a business key.
+- productID (bigint): Product ID; join to getProducts.id.
+- name (varchar): Product/package name (denormalized).
+- code (varchar): Primary SKU/barcode.
+- code2 (varchar): Alternate code/barcode.
+- code3 (varchar): Alternate code/barcode.
+- supplierCode (varchar): Supplier’s product code.
+- code5 (varchar): Alternate code.
+- code6 (varchar): Alternate code.
+- code7 (varchar): Alternate code.
+- code8 (varchar): Alternate code.
+- groupID (bigint): Product group ID.
+- price (float): Base net price (excl. VAT).
+- active (bigint): Active flag (0/1).
+- displayedInWebshop (bigint): Webshop visibility (0/1).
+- seriesID (bigint): Series/collection ID.
+- supplierID (bigint): Supplier ID.
+- unitID (bigint): Selling unit ID.
+- vatrateID (bigint): VAT/tax rate ID.
+- hasQuickSelectButton (bigint): Quick-select button (0/1).
+- isGiftCard (bigint): Gift card flag (0/1).
+- nonDiscountable (bigint): Discounts not allowed (0/1).
+- nonRefundable (bigint): Returns not allowed (0/1).
+- manufacturerName (varchar): Manufacturer name.
+- priorityGroupID (varchar): Priority group ID (text/numeric).
+- countryOfOriginID (varchar): Country of origin code/ID.
+- brandID (bigint): Brand ID.
+- length (varchar): Item length (string; unit per account).
+- width (varchar): Item width (string).
+- height (varchar): Item height (string).
+- netWeight (varchar): Item net weight (string).
+- grossWeight (varchar): Item gross weight (string).
+- volume (varchar): Item volume (string).
+- locationInWarehouseID (varchar): Location slot ID (string).
+- locationInWarehouseName (varchar): Location name.
+- locationInWarehouseText (varchar): Location free-text.
+- description (varchar): Description (default language).
+- longdesc (varchar): Long description (default language).
+- descriptionENG (varchar): Description (EN).
+- longdescENG (varchar): Long description (EN).
+- descriptionRUS (varchar): Description (RU).
+- longdescRUS (varchar): Long description (RU).
+- descriptionFIN (varchar): Description (FI).
+- longdescFIN (varchar): Long description (FI).
+- isUsedProduct (bigint): Used/secondhand flag (0/1).
+- containerID (bigint): Container/packaging ID.
+- cost (float): Base cost (may differ from FIFO/warehouse cost).
+- hasSerialNumbers (bigint): Serial numbers tracked (0/1).
+- soldInPackages (bigint): Sold only in packages (0/1).
+- added (bigint): Created timestamp (Unix epoch; confirm s/ms).
+- addedByUsername (varchar): Creator username.
+- lastModified (bigint): Last modified timestamp (Unix epoch).
+- lastModifiedByUsername (varchar): Last modifier username.
+- vatrate (float): VAT rate percent.
+- priceWithVat (float): Base price including VAT.
+- unitName (varchar): Unit name (denormalized).
+- brandName (varchar): Brand name (denormalized).
+- seriesName (varchar): Series/collection name.
+- groupName (varchar): Product group name (denormalized).
+- supplierName (varchar): Supplier name (denormalized).
+- categoryID (bigint): Category ID.
+- categoryName (varchar): Category name (denormalized).
+- status (varchar): Status (e.g., ACTIVE/ARCHIVED).
+- taxFree (bigint): Tax-free flag (0/1).
+- isRegularGiftCard (bigint): Regular gift card flag (0/1).
+- nonStockProduct (bigint): Not tracked in stock (services) (0/1).
+- cashierMustEnterPrice (bigint): Price entered at POS (0/1).
+- rewardPointsNotAllowed (bigint): Loyalty points not awarded (0/1).
+- reorderMultiple (bigint): Reorder quantity multiple.
+- packagingType (varchar): Packaging type label (e.g., Box/Case).
+- attributes (varchar): Custom attributes (JSON/string).
+- backbarCharges (bigint): Salon “backbar” charges enabled (0/1).
+- lengthInMinutes (bigint): Service duration main part (minutes).
+- setupTimeInMinutes (bigint): Setup time (minutes).
+- cleanupTimeInMinutes (bigint): Cleanup time (minutes).
+- walkInService (bigint): Service supports walk-ins (0/1).
+- longAttributes (varchar): Extended attributes (JSON/string).
+- type (varchar): Item type (stock/service/bundle/etc.).
+- serviceDuration (varchar): Service duration text.
+- itemLevelPromotionsDisabled (varchar): Disable item-level promos (flag/text).
+- registryNumber (varchar): Registry/licensing number.
+- alcoholPercentage (varchar): Alcohol % (string).
+- batches (varchar): Batch/lot setting or data.
+- exciseDeclaration (varchar): Excise declaration number.
+- exciseFermentedProductUnder6 (varchar): Excise flag/value.
+- exciseWineOver6 (varchar): Excise flag/value.
+- exciseFermentedProductOver6 (varchar): Excise flag/value.
+- exciseIntermediateProduct (varchar): Excise flag/value.
+- exciseOtherAlcohol (varchar): Excise flag/value.
+- excisePackaging (varchar): Excise packaging flag/value.
+- packages_Box/Case_barcode (varchar): Barcode for Box/Case package (escape as [packages_Box/Case_barcode] in SQL).
+- packages_Box/Case_amount (varchar): Units per Box/Case.
+- packages_Box/Case_netomass (varchar): Net weight of Box/Case.
+- packages_Box/Case_brutomass (varchar): Gross weight of Box/Case.
+- packages_Box/Case_length (varchar): Box/Case length.
+- packages_Box/Case_width (varchar): Box/Case width.
+- packages_Box/Case_height (varchar): Box/Case height.
+- images (varchar): Image URLs/metadata (JSON/list).
+- locationInWarehouse (varchar): Location text (duplicate/convenience).
+- packageID (float): Package row ID (per package definition).
+- packageType (varchar): Package type name (e.g., Box/Case/Inner/Pallet).
+- packageTypeID (float): Package type ID.
+- packageCode (varchar): Package barcode/SKU.
+- packageAmount (varchar): Units per package (string numeric).
+- packageNetWeight (varchar): Package net weight (string).
+- packageGrossWeight (varchar): Package gross weight (string).
+- packageLength (varchar): Package length.
+- packageWidth (varchar): Package width.
+- packageHeight (varchar): Package height.
+
+Notes:
+- Grain: Typically 1 row per productID × packageID (a product can have multiple package definitions). index is technical only.
+- Primary/foreign keys:
+  - productID → getProducts.id
+  - packageTypeID → packaging type lookup (if present in your DB)
+- Related tables:
+  - For materials/fees: join to getPackagingMaterials (by productID) and deposit/fee tables if available.
+  - For container specifics: see getContainerInfo.
+- Units and casting:
+  - Many size/weight/amount fields are VARCHAR; CAST to DECIMAL with your standard units.
+  - Boolean-like flags stored as BIGINT (0/1); CAST to BIT for clarity.
+- SQL quirks:
+  - Columns with slashes require brackets: SELECT [packages_Box/Case_amount] ...
+- Common usage:
+  - Determine case pack (units per package), shipping carton dimensions, and weights for logistics.
+  - Join to getStockInfo to compute cartons available: FLOOR(CAST(free AS DECIMAL)/CAST(packageAmount AS DECIMAL)).
+- Timestamps:
+  - added/lastModified are Unix epoch; convert with DATEADD(SECOND, value, '1970-01-01') (adjust if ms).
+- Caveats:
+  - packages_Box/Case_* fields duplicate Box/Case details; use generic package* fields for other package types.
+  - Non‑stock products may have packaging rows but no inventory implications.

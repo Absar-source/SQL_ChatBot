@@ -1,0 +1,27 @@
+Table Name: SalesReport
+Database: ERPLY
+Schema: dbo
+
+Description:
+Aggregated sales summary derived from SalesDocuments and their line items. Typically one row per product per date and warehouse (optionally split by time and transaction type). Used for reporting quantities, sales amounts, and discounts over a selected period.
+
+Columns:
+- type (bigint): Transaction/document type for the aggregated row (e.g., sale/return; confirm mapping).
+- productID (bigint): Product identifier; join to product master.
+- code (varchar): Product code/SKU; informational, not a stable key.
+- amount (bigint): Total quantity in the grouping (may be negative for returns).
+- price (float): Total sales amount for the grouping (currency per account/API).
+- discount (float): Total discount amount applied in the grouping.
+- time (varchar): Time-of-day/slot for the grouping (format per API; may be empty).
+- Date (date): Calendar date of the aggregation.
+- WarehouseID (varchar): Warehouse/store identifier; cast to numeric if needed for joins.
+
+Notes:
+- Grain: Date × WarehouseID × productID × type [× time]. No single-column PK; use composite uniqueness.
+- Foreign keys:
+  - productID → getProducts.productID
+  - WarehouseID → getWarehouses.warehouseID (CAST(WarehouseID AS BIGINT) if warehouseID is numeric elsewhere)
+- Relationship: Summary “sub-child” of SalesDocuments; does not carry document IDs. Use SALES_BY_INVOICE_ROWS for line-level analysis.
+- Metrics: Net can be computed as price − discount if required by your reporting logic (confirm account behavior).
+- Time zone/currency: Follows ERPLY account/store settings; standardize in reporting if multiple stores/time zones.
+- Common filters: Date range, WarehouseID, productID, type; include time only when doing hourly splits.

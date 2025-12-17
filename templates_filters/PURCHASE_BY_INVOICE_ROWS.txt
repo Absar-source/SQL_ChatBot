@@ -1,0 +1,36 @@
+Table Name: PURCHASE_BY_INVOICE_ROWS
+Database: ERPLY
+Schema: dbo
+
+Description:
+Row-level purchase facts derived from ERPLY purchase documents. One row per purchase invoice line with quantities, costs, taxes, totals, and warehouse valuation. Used for supplier spend, item cost analysis, and inventory valuation.
+
+Columns:
+- index (bigint): ETL/surrogate row index; not a business key.
+- PURCHASE_DOCUMENT_ID (float): Purchase document (invoice) ID; join to PURCHASE_BY_INVOICE.PURCHASE_DOCUMENT_ID (CAST to BIGINT).
+- SUPPLIER_ID (float): Supplier ID; join to getSuppliers.supplier_id (CAST to BIGINT).
+- PRODUCT_ID (float): Product ID; join to getProducts.id (CAST to BIGINT).
+- DATE (datetime): Purchase invoice date/time.
+- WAREHOUSE_ID (float): Receiving warehouse/location ID; join to getWarehouses.warehouseID (CAST to BIGINT).
+- INVOICE (varchar): Supplier invoice number (human-readable).
+- SUPPLIER (varchar): Supplier name (denormalized).
+- CODE (varchar): Product code/SKU.
+- NAME (varchar): Product name (denormalized).
+- PURCHASED_QUANTITY (bigint): Quantity purchased on the line (negative for returns).
+- PURCHASE_VALUE (float): Net purchase amount excl. tax for the line (account currency).
+- PURCHASE_TAX (float): Tax/VAT amount for the line.
+- PURCHASE_TOTAL_WITH_TAX (float): Gross amount incl. tax for the line.
+- WAREHOUSE_VALUE (float): Inventory valuation posted to stock for the line.
+
+Notes:
+- Grain: 1 row per purchase invoice line item. No explicit line number; duplicates can occur if the same product appears multiple times on one invoice.
+- Keys and joins:
+  - PURCHASE_DOCUMENT_ID → PURCHASE_BY_INVOICE.PURCHASE_DOCUMENT_ID
+  - SUPPLIER_ID → getSuppliers.supplier_id
+  - PRODUCT_ID → getProducts.id
+  - WAREHOUSE_ID → getWarehouses.warehouseID
+- Relationship: Underlies PURCHASE_BY_INVOICE (header totals) and ERPLY getPurchaseReport outputs. Use this table for item-level analyses; aggregate to reproduce report-level metrics.
+- Common filters: DATE BETWEEN @start AND @end, SUPPLIER_ID IN (...), PRODUCT_ID IN (...), WAREHOUSE_ID IN (...).
+- Data types: IDs are FLOAT; CAST/CONVERT to BIGINT for reliable joins. Monetary fields are FLOAT; prefer DECIMAL for aggregation and ratio calculations.
+- Currency/time zone: Amounts follow account/store currency; DATE is store local time unless normalized—confirm in your pipeline.
+- Caveats: Returns/credit invoices may appear as negative quantities/amounts. Denormalized text fields (SUPPLIER, NAME, CODE) are for display; prefer dimension joins for canonical attributes.

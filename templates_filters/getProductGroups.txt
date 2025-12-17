@@ -1,0 +1,20 @@
+Table Name: getProductGroups
+Database: ERPLY
+Schema: dbo
+
+Description:
+Master list of product groups used for merchandising and reporting. Join from product records to label and segment products by group.
+
+Columns:
+- id (bigint): Product group ID (primary key); referenced by product tables.
+- name (varchar): Product group name/label.
+
+Notes:
+- Primary key: id. Grain: 1 row per product group.
+- Core joins:
+  - getProducts.group_id → getProductGroups.id
+  - Also referenced as groupID in: getRecipes, getContainerInfo, getStockInfo, getFIFOCost, getMatrixVariations, getPackageInfo, getReplacementProducts, getRelatedProducts, getParameters, getPackagingMaterials.
+- Related structures:
+  - Priority grouping is separate: getProducts.priority_group_id → getProductPriorityGroups.priority_group_id (if present).
+- Common filters: name LIKE '%...%' or id IN (...).
+- Caveats: No hierarchy fields in this table; category trees live in getProductCategories.

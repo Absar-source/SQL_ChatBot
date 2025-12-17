@@ -1,0 +1,25 @@
+Table Name: getAddressTypes
+Database: ERPLY
+Schema: dbo
+
+Description:
+Lookup of address types (e.g., Billing, Shipping) used by customers and other entities. Helps classify
+addresses and filter by usage.
+
+Columns:
+- id (varchar): Address type ID (primary key); text numeric; join to getAddresses.typeID (CAST as needed).
+- name (varchar): Address type name/label (e.g., "Billing", "Shipping").
+- activelyUsed (varchar): Active flag as text ("1"/"0"); CAST to BIT for analytics.
+- added (varchar): Created timestamp as text (Unix epoch seconds/ms); convert to DATETIME.
+- lastModified (varchar): Last modified timestamp as text (Unix epoch seconds/ms); convert to DATETIME.
+
+Notes:
+- Primary key: id. Grain: 1 row per address type.
+- Core joins:
+  - getAddresses.typeID → getAddressTypes.id
+  - getCustomers.addressTypeID (if present) → getAddressTypes.id
+- Data types:
+  - id is varchar; standardize to BIGINT/INT for joins.
+  - activelyUsed is "0"/"1"; CAST to BIT.
+  - added/lastModified are string epochs; CAST to BIGINT, then to DATETIME.
+- Common filters: activelyUsed = '1', name IN ('Billing','Shipping',...).

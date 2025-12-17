@@ -1,0 +1,34 @@
+Table Name: getProductCategories
+Database: ERPLY
+Schema: dbo
+
+Description:
+Product category master with a parent–child hierarchy and localized names. Use it to build category trees, breadcrumb paths, and to classify products from getProducts.category_id.
+
+Columns:
+- id (bigint): Category ID (primary key).
+- parent_id (bigint): Parent category ID; NULL for root categories.
+- order (bigint): Display/order index among siblings (use [order] in T‑SQL).
+- added (bigint): Created timestamp (Unix epoch; confirm seconds vs milliseconds).
+- addedby (varchar): Username/login that created the category.
+- changed (bigint): Last modified timestamp (Unix epoch).
+- changedby (varchar): Username/login that last modified the category.
+- name_en (varchar): Category name (English).
+- name_et (varchar): Category name (Estonian).
+- name_lv (varchar): Category name (Latvian).
+- name_ru (varchar): Category name (Russian).
+- name_fi (varchar): Category name (Finnish).
+- name_el (varchar): Category name (Greek).
+- name_es (varchar): Category name (Spanish).
+- name_de (varchar): Category name (German).
+- name_sv (varchar): Category name (Swedish).
+- name_lt (varchar): Category name (Lithuanian).
+
+Notes:
+- Primary key: id. Grain: 1 row per category. Hierarchy via parent_id.
+- Core joins: getProducts.category_id → getProductCategories.id.
+- Hierarchy usage: build trees/paths with a recursive CTE; sort siblings by [order].
+- Localization: pick name_<lang> based on user locale; fallback with COALESCE (e.g., en → fi → ru).
+- Timestamps: convert with DATEADD(SECOND, added, '1970-01-01') (adjust if ms).
+- Common filters: parent_id IS NULL (root categories), id IN (...) for product filtering.
+- Caveats: Column [order] is a reserved word; always reference as [order] in SQL Server.

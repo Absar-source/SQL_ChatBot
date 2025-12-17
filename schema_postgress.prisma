@@ -1,0 +1,807 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Brands {
+  id        BigInt     @id @default(autoincrement())
+  name      String?
+  added     BigInt?
+  addedby   String?
+  changed   BigInt?
+  changedby String?
+  products  Products[]
+
+  @@map("Brands")
+}
+
+model ProductCategories {
+  id        BigInt     @id @default(autoincrement())
+  parent_id BigInt?
+  order     BigInt?
+  name      String?
+  added     BigInt?
+  addedby   String?
+  changed   BigInt?
+  changedby String?
+  products  Products[]
+
+  @@map("ProductCategories")
+}
+
+model ProductGroups {
+  id                 BigInt     @id @default(autoincrement())
+  parent_id          BigInt?
+  order              BigInt?
+  show_in_webshop    BigInt?
+  non_discountable   BigInt?
+  formula_identifier String?
+  added              BigInt?
+  addedby            String?
+  changed            BigInt?
+  changedby          String?
+  name               String?
+  reward_points      BigInt?
+  products           Products[]
+
+  @@map("ProductGroups")
+}
+
+model Suppliers {
+  id                BigInt             @id @default(autoincrement())
+  supplierID        BigInt?            @unique
+  supplierType      String?
+  fullName          String?
+  companyName       String?
+  firstName         String?
+  lastName          String?
+  groupID           BigInt?
+  groupName         String?
+  phone             String?
+  mobile            String?
+  email             String?
+  vatrateID         BigInt?
+  fax               String?
+  code              String?
+  integrationCode   String?
+  countryID         BigInt?
+  docuraEDIEnabled  BigInt?
+  countryName       String?
+  countryCode       String?
+  address           String?
+  currencyCode      String?
+  GLN               String?
+  deliveryTermsID   Float?
+  attributes        String?
+  products          Products[]
+  purchaseDocuments PurchaseDocument[]
+
+  @@map("Suppliers")
+}
+
+model Warehouses {
+  warehouseID            String                  @id
+  pricelistID            String?
+  pricelistID2           String?
+  pricelistID3           String?
+  pricelistID4           String?
+  pricelistID5           String?
+  name                   String?
+  code                   String?
+  storeRegionID          BigInt?
+  addressID              BigInt?
+  address                String?
+  street                 String?
+  address2               String?
+  city                   String?
+  state                  String?
+  country                String?
+  ZIPcode                String?
+  storeGroups            String?
+  stateGroup             String?
+  companyName            String?
+  companyCode            String?
+  companyVatNumber       String?
+  phone                  String?
+  fax                    String?
+  email                  String?
+  website                String?
+  bankName               String?
+  bankAccountNumber      String?
+  iban                   String?
+  swift                  String?
+  usesLocalQuickButtons  BigInt?
+  defaultCustomerGroupID BigInt?
+  isOfflineInventory     BigInt?
+  timeZone               String?
+  attributes             String?
+  inventoryRegistrations InventoryRegistration[]
+  inventoryWriteOffs     InventoryWriteOff[]
+  productFIFOCosts       ProductFIFOCost[]
+  productStocks          ProductStock[]
+  purchaseDocuments      PurchaseDocument[]
+  salesDocuments         SalesDocument[]
+
+  @@map("Warehouses")
+}
+
+model Employees {
+  id                     BigInt             @id @default(autoincrement())
+  employeeID             String?            @unique
+  fullName               String?
+  employeeName           String?
+  firstName              String?
+  lastName               String?
+  phone                  String?
+  mobile                 String?
+  email                  String?
+  fax                    String?
+  code                   String?
+  drawerID               String?
+  lastModified           BigInt?
+  lastModifiedByUserName String?
+  userID                 String?
+  username               String?            @unique
+  userGroupID            String?
+  pointsOfSale           String?
+  warehouses             String?
+  gender                 String?
+  purchaseDocuments      PurchaseDocument[]
+  salesDocuments         SalesDocument[]
+
+  @@map("Employees")
+}
+
+model Customers {
+  id                      BigInt          @id @default(autoincrement())
+  customerID              BigInt?         @unique
+  fullName                String?
+  companyName             String?
+  companyTypeID           BigInt?
+  firstName               String?
+  lastName                String?
+  personTitleID           BigInt?
+  eInvoiceEmail           String?
+  eInvoiceReference       String?
+  emailEnabled            BigInt?
+  eInvoiceEnabled         BigInt?
+  docuraEDIEnabled        BigInt?
+  mailEnabled             BigInt?
+  operatorIdentifier      String?
+  EDI                     String?
+  doNotSell               BigInt?
+  partialTaxExemption     BigInt?
+  groupID                 BigInt?
+  countryID               String?
+  payerID                 BigInt?
+  phone                   String?
+  mobile                  String?
+  email                   String?
+  fax                     String?
+  code                    String?
+  birthday                String?
+  integrationCode         String?
+  flagStatus              BigInt?
+  colorStatus             String?
+  credit                  BigInt?
+  salesBlocked            BigInt?
+  referenceNumber         String?
+  customerCardNumber      String?
+  factoringContractNumber String?
+  groupName               String?
+  customerType            String?
+  address                 String?
+  street                  String?
+  address2                String?
+  city                    String?
+  postalCode              String?
+  country                 String?
+  state                   String?
+  addressTypeID           BigInt?
+  addressTypeName         String?
+  isPOSDefaultCustomer    BigInt?
+  euCustomerType          String?
+  ediType                 String?
+  primaryStoreID          String?
+  secondaryStoreID        String?
+  defaultAssociationID    BigInt?
+  defaultAssociationName  String?
+  defaultProfessionalID   BigInt?
+  defaultProfessionalName String?
+  lastModifierUsername    String?
+  lastModifierEmployeeID  BigInt?
+  contactPersons          String?
+  taxExempt               BigInt?
+  paysViaFactoring        BigInt?
+  rewardPoints            BigInt?
+  twitterID               String?
+  facebookName            String?
+  creditCardLastNumbers   String?
+  GLN                     String?
+  deliveryTypeID          BigInt?
+  image                   String?
+  customerBalanceDisabled BigInt?
+  rewardPointsDisabled    BigInt?
+  posCouponsDisabled      BigInt?
+  emailOptOut             BigInt?
+  signUpStoreID           BigInt?
+  homeStoreID             BigInt?
+  gender                  String?
+  PeppolID                String?
+  externalIDs             String?
+  attributes              String?
+  salesDocuments          SalesDocument[]
+
+  @@index([customerID])
+  @@map("Customers")
+}
+
+model Products {
+  productID                         BigInt                      @id @default(autoincrement())
+  name                              String?
+  code                              String?
+  code2                             String?
+  code3                             String?
+  code5                             String?
+  code6                             String?
+  code7                             String?
+  code8                             String?
+  supplierCode                      String?
+  groupID                           BigInt?
+  price                             Float?
+  active                            BigInt?
+  displayedInWebshop                BigInt?
+  seriesID                          BigInt?
+  supplierID                        BigInt?
+  unitID                            BigInt?
+  vatrateID                         BigInt?
+  brandID                           BigInt?
+  categoryID                        BigInt?
+  hasQuickSelectButton              BigInt?
+  isGiftCard                        BigInt?
+  nonDiscountable                   BigInt?
+  nonRefundable                     BigInt?
+  manufacturerName                  String?
+  priorityGroupID                   BigInt?
+  countryOfOriginID                 BigInt?
+  length                            BigInt?
+  width                             BigInt?
+  height                            BigInt?
+  netWeight                         Decimal?                    @db.Decimal
+  grossWeight                       Decimal?                    @db.Decimal
+  volume                            BigInt?
+  locationInWarehouseID             BigInt?
+  locationInWarehouseName           String?
+  locationInWarehouseText           String?
+  description                       String?
+  longdesc                          String?
+  descriptionENG                    String?
+  longdescENG                       String?
+  descriptionRUS                    String?
+  longdescRUS                       String?
+  descriptionFIN                    String?
+  longdescFIN                       String?
+  isUsedProduct                     BigInt?
+  containerID                       BigInt?
+  cost                              Float?
+  hasSerialNumbers                  BigInt?
+  soldInPackages                    BigInt?
+  revenueAccount                    String?
+  isLotProduct                      BigInt?
+  shelfLifeDays                     BigInt?
+  added                             BigInt?
+  addedByUsername                   String?
+  lastModified                      BigInt?
+  lastModifiedByUsername            String?
+  vatrate                           Float?
+  priceWithVat                      Float?
+  unitName                          String?
+  brandName                         String?
+  seriesName                        String?
+  groupName                         String?
+  supplierName                      String?
+  status                            String?
+  taxFree                           BigInt?
+  isRegularGiftCard                 BigInt?
+  nonStockProduct                   BigInt?
+  cashierMustEnterPrice             BigInt?
+  rewardPointsNotAllowed            BigInt?
+  reorderMultiple                   BigInt?
+  packagingType                     String?
+  backbarCharges                    BigInt?
+  lengthInMinutes                   BigInt?
+  setupTimeInMinutes                BigInt?
+  cleanupTimeInMinutes              BigInt?
+  walkInService                     BigInt?
+  longAttributes                    String?
+  type                              String?
+  FIFOCost                          Float?
+  purchasePrice                     Float?
+  serviceDuration                   String?
+  itemLevelPromotionsDisabled       BigInt?
+  salesPackageClearBrownGlass       String?
+  salesPackageGreenOtherGlass       String?
+  salesPackagePlasticPpPe           String?
+  salesPackagePlasticPet            String?
+  salesPackageMetalFe               String?
+  salesPackageMetalAl               String?
+  salesPackageOtherMetal            String?
+  salesPackageCardboard             String?
+  salesPackageWood                  String?
+  salesPackagePaperAndCardboardMono String?
+  groupPackagePaper                 String?
+  groupPackagePlastic               String?
+  groupPackageMetal                 String?
+  groupPackageWood                  String?
+  groupPackageFerrousMetal          String?
+  groupPackageNonFerrousMetal       String?
+  transportPackageWood              String?
+  transportPackagePlastic           String?
+  transportPackageCardboard         String?
+  transportPackageFerrousMetal      String?
+  transportPackageNonFerrousMetal   String?
+  registryNumber                    String?
+  alcoholPercentage                 String?
+  batches                           String?
+  exciseDeclaration                 String?
+  exciseFermentedProductUnder6      String?
+  exciseWineOver6                   String?
+  exciseFermentedProductOver6       String?
+  exciseIntermediateProduct         String?
+  exciseOtherAlcohol                String?
+  excisePackaging                   String?
+  attributes                        String?
+  deliveryTime                      String?
+  locationInWarehouse               String?
+  images                            String?
+  packagesBoxCaseAmount             String?                     @map("packages.Box/Case.amount")
+  packagesBoxCaseBarcode            String?                     @map("packages.Box/Case.barcode")
+  packagesBoxCaseBrutomass          String?                     @map("packages.Box/Case.brutomass")
+  packagesBoxCaseHeight             String?                     @map("packages.Box/Case.height")
+  packagesBoxCaseLength             String?                     @map("packages.Box/Case.length")
+  packagesBoxCaseNetomass           String?                     @map("packages.Box/Case.netomass")
+  packagesBoxCaseWidth              String?                     @map("packages.Box/Case.width")
+  productPackages                   String?
+  InventoryRegistrationRows         InventoryRegistrationRows[]
+  inventoryWriteOffRows             InventoryWriteOffRow[]      @relation("ProductInventoryWriteOffs")
+  productFIFOCosts                  ProductFIFOCost[]
+  productStocks                     ProductStock[]
+  brand                             Brands?                     @relation(fields: [brandID], references: [id])
+  category                          ProductCategories?          @relation(fields: [categoryID], references: [id])
+  group                             ProductGroups?              @relation(fields: [groupID], references: [id])
+  supplier                          Suppliers?                  @relation(fields: [supplierID], references: [id])
+  purchaseDocRows                   PurchaseDocumentRow[]
+  salesDocRows                      SalesDocRow[]
+
+  @@index([code])
+  @@index([brandID])
+  @@index([categoryID])
+  @@index([groupID])
+  @@index([supplierID])
+  @@map("Products")
+}
+
+model ProductStock {
+  productID                       BigInt
+  warehouseID                     String
+  amountInStock                   String?
+  amountReserved                  String?
+  averagePurchasePrice            Float?
+  averageCost                     Float?
+  firstPurchaseDate               String?
+  lastPurchaseDate                String?
+  lastSoldDate                    String?
+  lastInventoryInTransactionDate  String?
+  lastInventoryOutTransactionDate String?
+  reorderPoint                    BigInt?
+  restockLevel                    BigInt?
+  product                         Products   @relation(fields: [productID], references: [productID], onDelete: Cascade)
+  warehouse                       Warehouses @relation(fields: [warehouseID], references: [warehouseID], onDelete: Cascade)
+
+  @@id([productID, warehouseID])
+  @@map("ProductStock")
+}
+
+model PurchaseDocument {
+  id                          BigInt                @id @default(autoincrement())
+  currencyCode                String?
+  currencyRate                String?
+  warehouseID                 String?
+  warehouseName               String?
+  number                      String?
+  regnumber                   String?
+  date                        DateTime?             @db.Date
+  time                        DateTime?             @db.Time(6)
+  inventoryTransactionDate    String?
+  supplierID                  BigInt?
+  supplierID2                 BigInt?
+  supplierName                String?
+  supplierName2               String?
+  supplierGroupID             BigInt?
+  addressID                   BigInt?
+  contactID                   BigInt?
+  contactName                 String?
+  employeeID                  BigInt?
+  employeeName                String?
+  stateID                     BigInt?
+  paymentDays                 BigInt?
+  confirmed                   BigInt?
+  referenceNumber             String?
+  notes                       String?
+  lastModified                BigInt?
+  projectID                   BigInt?
+  transactionTypeID           BigInt?
+  transportTypeID             BigInt?
+  deliveryTermsID             BigInt?
+  deliveryTermsLocation       String?
+  triangularTransaction       BigInt?
+  paid                        String?
+  deliveryAddressID           BigInt?
+  netTotalForAccounting       String?
+  totalForAccounting          String?
+  reasonID                    String?
+  ediStatus                   String?
+  jdoc                        String?
+  type                        String?
+  status                      String?
+  ediText                     String?
+  documentURL                 String?
+  rounding                    Float?
+  netTotal                    Float?
+  vatTotal                    Float?
+  total                       Float?
+  netTotalsByTaxRate          String?
+  vatTotalsByTaxRate          String?
+  invoiceLink                 String?
+  baseToDocuments             String?
+  baseDocuments               String?
+  additionalCosts             Float?
+  additionalCostsCurrencyId   BigInt?
+  additionalCostsCurrencyRate BigInt?
+  additionalCostsDividedBy    String?
+  costTotal                   Float?
+  shipDate                    String?
+  attributes                  String?
+  address                     String?
+  jdoc_docuraEDI_text         String?               @map("jdoc.docuraEDI.text")
+  jdoc_docuraEDI_documentURL  String?               @map("jdoc.docuraEDI.documentURL")
+  rows                        PurchaseDocumentRow[]
+  employee                    Employees?            @relation(fields: [employeeID], references: [id])
+  supplier                    Suppliers?            @relation(fields: [supplierID], references: [id])
+  warehouse                   Warehouses?           @relation(fields: [warehouseID], references: [warehouseID])
+
+  @@index([number])
+  @@index([date])
+  @@index([supplierID])
+  @@index([warehouseID])
+  @@map("PurchaseDocuments")
+}
+
+model PurchaseDocumentRow {
+  stableRowID                   BigInt           @id @default(autoincrement())
+  parent_id                     BigInt
+  productID                     BigInt?
+  serviceID                     BigInt?
+  itemName                      String?
+  vatrateID                     BigInt?
+  amount                        String?
+  unitID                        BigInt?
+  unitName                      String?
+  price                         String?
+  discount                      String?
+  packageID                     BigInt?
+  amountOfPackages              String?
+  amountInPackage               String?
+  packageType                   String?
+  packageTypeID                 BigInt?
+  jdoc                          String?
+  deliveryDate                  String?
+  unitCost                      String?
+  code                          String?
+  code2                         String?
+  costTotal                     Float?
+  supplierPriceListSupplierCode String?
+  supplierPriceListImportCode   String?
+  supplierPriceListNotes        String?
+  purchaseDocument              PurchaseDocument @relation(fields: [parent_id], references: [id], onDelete: Cascade)
+  product                       Products?        @relation(fields: [productID], references: [productID])
+
+  @@index([parent_id])
+  @@index([productID])
+  @@map("PurchaseDocumentRows")
+}
+
+model SalesDocument {
+  id                              BigInt        @id @default(autoincrement())
+  currencyRate                    String?
+  warehouseID                     String?
+  number                          String?
+  date                            DateTime?     @db.Date
+  time                            DateTime?     @db.Time(6)
+  inventoryTransactionDate        String?
+  clientID                        BigInt?
+  addressID                       BigInt?
+  contactID                       BigInt?
+  shipToContactID                 BigInt?
+  employeeID                      BigInt?
+  projectID                       BigInt?
+  paymentDays                     String?
+  confirmed                       String?
+  notes                           String?
+  internalNotes                   String?
+  lastModified                    BigInt?
+  trackingNumber                  String?
+  fulfillmentStatus               String?
+  printDiscounts                  BigInt?
+  reserveGoods                    BigInt?
+  reserveGoodsUntilDate           String?
+  packingUnitsDescription         String?
+  penalty                         String?
+  triangularTransaction           String?
+  purchaseOrderDone               String?
+  pricelistID                     String?
+  customNumber                    String?
+  advancePayment                  String?
+  advancePaymentPercent           String?
+  printWithOriginalProductNames   BigInt?
+  hidePrices                      BigInt?
+  hideAmounts                     BigInt?
+  hideTotal                       BigInt?
+  isFactoringInvoice              BigInt?
+  taxOfficeID                     BigInt?
+  periodStartDate                 String?
+  periodEndDate                   String?
+  algorithmVersion                String?
+  orderArrived                    BigInt?
+  orderInvoiced                   BigInt?
+  ediStatus                       String?
+  workOrderID                     String?
+  priority                        String?
+  jdoc                            String?
+  hidePaymentDays                 BigInt?
+  isCashInvoice                   BigInt?
+  deliveryTermsID                 BigInt?
+  currencyCode                    String?
+  warehouseName                   String?
+  clientName                      String?
+  clientEmail                     String?
+  clientCardNumber                String?
+  clientFactoringContractNumber   String?
+  clientPaysViaFactoring          BigInt?
+  shipToID                        BigInt?
+  shipToName                      String?
+  shipToContactName               String?
+  contactName                     String?
+  employeeName                    String?
+  type                            String?
+  invoiceState                    String?
+  paymentType                     String?
+  paymentTypeID                   BigInt?
+  baseDocuments                   String?
+  followUpDocuments               String?
+  numberSuffix                    String?
+  shipToAddressID                 String?
+  shipToAddress                   String?
+  netTotal                        Float?
+  vatTotal                        Float?
+  netTotalsByTaxRate              String?
+  vatTotalsByTaxRate              String?
+  netTotalsByRate_2               Float?        @map("netTotalsByRate.2")
+  vatTotalsByRate_2               Float?        @map("vatTotalsByRate.2")
+  netTotalsByRate_1               Float?        @map("netTotalsByRate.1")
+  vatTotalsByRate_1               Float?        @map("vatTotalsByRate.1")
+  rounding                        BigInt?
+  total                           Float?
+  paid                            String?
+  invoiceLink                     String?
+  receiptLink                     String?
+  taxExemptCertificateNumber      String?
+  otherCommissionReceivers        String?
+  deliveryTypeID                  BigInt?
+  deliveryTypeName                String?
+  deliveryDate                    String?
+  shippingDate                    String?
+  creditInvoiceType               String?
+  packerID                        BigInt?
+  referenceNumber                 String?
+  customReferenceNumber           String?
+  webShopOrderNumbers             String?
+  contractID                      String?
+  contractReferenceNumber         String?
+  pointOfSaleID                   BigInt?
+  pointOfSaleName                 String?
+  transactionTypeID               BigInt?
+  transactionTypeName             String?
+  transportTypeID                 BigInt?
+  transportTypeName               String?
+  deliveryTerms                   String?
+  deliveryTermsLocation           String?
+  euInvoiceType                   String?
+  paymentStatus                   String?
+  algorithmVersionCalculated      BigInt?
+  ediText                         String?
+  documentURL                     String?
+  eInvoiceBuyerID                 String?
+  lastModifierUsername            String?
+  cost                            Float?
+  attributes                      String?
+  deliveryOnlyWhenAllItemsInStock Float?
+  netTotalsByRate_3               Float?        @map("netTotalsByRate.3")
+  vatTotalsByRate_3               Float?        @map("vatTotalsByRate.3")
+  netTotalsByRate                 String?
+  vatTotalsByRate                 String?
+  address                         String?
+  rows                            SalesDocRow[]
+  customer                        Customers?    @relation(fields: [clientID], references: [id])
+  employee                        Employees?    @relation(fields: [employeeID], references: [id])
+  warehouse                       Warehouses?   @relation(fields: [warehouseID], references: [warehouseID])
+
+  @@index([number])
+  @@index([date])
+  @@index([clientID])
+  @@index([employeeID])
+  @@map("SalesDocuments")
+}
+
+model SalesDocRow {
+  stableRowID         String        @id
+  rowID               String?
+  parent_id           BigInt
+  productID           BigInt?
+  serviceID           String?
+  itemName            String?
+  productCode         String?
+  barcode             String?
+  vatrateID           Int?
+  amount              Int?
+  unit                String?
+  price               String?
+  discount            String?
+  employeeID          String?
+  returnReasonID      String?
+  packageID           BigInt?
+  amountOfPackages    String?
+  amountInPackage     BigInt?
+  packageType         String?
+  packageTypeID       BigInt?
+  deliveryDate        String?
+  sourceWaybillID     String?
+  jdoc                String?
+  nonTaxablePrice     String?
+  premiseID           BigInt?
+  productGroupID      String?
+  productBrandID      String?
+  nonRefundable       BigInt?
+  revenueAccount      String?
+  billingStatementID  String?
+  billingStartDate    String?
+  billingEndDate      String?
+  warehouseValue      Float?
+  code                String?
+  finalNetPrice       Float?
+  finalPriceWithVAT   Float?
+  rowNetTotal         Float?
+  rowVAT              Float?
+  rowTotal            Float?
+  campaignIDs         String?
+  containerID         BigInt?
+  containerAmount     BigInt?
+  originalPriceIsZero BigInt?
+  unitID              BigInt?
+  salesDocument       SalesDocument @relation(fields: [parent_id], references: [id], onDelete: Cascade)
+  product             Products?     @relation(fields: [productID], references: [productID])
+
+  @@index([parent_id])
+  @@index([productID])
+  @@map("SalesDocRows")
+}
+
+model InventoryRegistration {
+  inventoryRegistrationID   BigInt                      @id @default(autoincrement())
+  inventoryRegistrationNo   BigInt?
+  creatorID                 BigInt?
+  warehouseID               String?
+  inventoryID               BigInt?
+  stocktakingID             BigInt?
+  supplierID                BigInt?
+  reasonID                  BigInt?
+  currencyCode              String?
+  currencyRate              String?
+  date                      DateTime?                   @db.Date
+  inventoryTransactionDate  String?
+  cause                     String?
+  confirmed                 BigInt?
+  added                     BigInt?
+  lastModified              BigInt?
+  InventoryRegistrationRows InventoryRegistrationRows[]
+  warehouse                 Warehouses?                 @relation(fields: [warehouseID], references: [warehouseID])
+
+  @@index([warehouseID])
+  @@index([date])
+  @@map("InventoryRegistrations")
+}
+
+model InventoryWriteOff {
+  inventoryWriteOffID      BigInt                 @id @default(autoincrement())
+  inventoryWriteOffNo      BigInt?
+  creatorID                BigInt?
+  warehouseID              String?
+  inventoryID              BigInt?
+  stocktakingID            BigInt?
+  recipientID              BigInt?
+  currencyCode             String?
+  currencyRate             String?
+  date                     DateTime?              @db.Date
+  inventoryTransactionDate String?
+  comments                 String?
+  reasonID                 BigInt?
+  confirmed                BigInt?
+  added                    BigInt?
+  lastModified             BigInt?
+  attributes               String?
+  warehouse                Warehouses?            @relation(fields: [warehouseID], references: [warehouseID])
+  rows                     InventoryWriteOffRow[]
+
+  @@index([warehouseID])
+  @@index([date])
+  @@map("InventoryWriteOffs")
+}
+
+model InventoryWriteOffRow {
+  stableRowID                BigInt            @id @default(autoincrement())
+  parent_inventoryWriteOffID BigInt
+  productID                  BigInt?
+  price                      String?
+  amount                     String?
+  jdoc                       Float?
+  cost                       String?
+  value                      Float?
+  inventoryWriteOff          InventoryWriteOff @relation(fields: [parent_inventoryWriteOffID], references: [inventoryWriteOffID], onDelete: Cascade)
+  product                    Products?         @relation("ProductInventoryWriteOffs", fields: [productID], references: [productID])
+
+  @@index([parent_inventoryWriteOffID])
+  @@index([productID])
+  @@map("InventoryWriteOffsRows")
+}
+
+model ProductFIFOCost {
+  productID     BigInt
+  warehouseID   String
+  totalInStock  String?
+  reserved      String?
+  free          String?
+  orderPending  String?
+  reorderPoint  String?
+  restockLevel  String?
+  FIFOCost      String?
+  purchasePrice String?
+  id            BigInt     @id @default(autoincrement())
+  product       Products   @relation(fields: [productID], references: [productID], onDelete: Cascade)
+  warehouse     Warehouses @relation(fields: [warehouseID], references: [warehouseID], onDelete: Cascade)
+
+  @@unique([productID, warehouseID])
+  @@index([productID])
+  @@index([warehouseID])
+  @@map("ProductFIFOCost")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model InventoryRegistrationRows {
+  stableRowID                    BigInt                @id(map: "InventoryRegistrationsRows_pkey") @default(autoincrement())
+  parent_inventoryRegistrationID BigInt
+  productID                      BigInt?
+  price                          String?
+  amount                         String?
+  jdoc                           String?
+  cost                           String?
+  value                          String?
+  InventoryRegistrations         InventoryRegistration @relation(fields: [parent_inventoryRegistrationID], references: [inventoryRegistrationID], onDelete: Cascade, map: "InventoryRegistrationsRows_parent_inventoryRegistrationID_fkey")
+  Products                       Products?             @relation(fields: [productID], references: [productID], map: "InventoryRegistrationsRows_productID_fkey")
+
+  @@index([parent_inventoryRegistrationID], map: "InventoryRegistrationsRows_parent_inventoryRegistrationID_idx")
+  @@index([productID], map: "InventoryRegistrationsRows_productID_idx")
+}

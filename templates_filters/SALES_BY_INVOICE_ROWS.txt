@@ -1,0 +1,57 @@
+Table Name: SALES_BY_INVOICE_ROWS
+Database: ERPLY
+Schema: dbo
+
+Description:
+Row-level sales facts derived from SalesDocuments. One row per invoice line (product or service), including quantities, revenue, discounts, costs, and margin metrics. This table is the source for aggregated outputs like getSalesReport.
+
+Columns:
+- SALES_DOCUMENT_ID (float): Document ID; join to SalesDocuments.id (CAST to BIGINT).
+- PRODUCT_ID (bigint): Product ID; join to getProducts.productID.
+- SERVICE_ID (float): Service ID for service lines; join to services/product master as applicable.
+- CUSTOMER_ID (float): Customer ID; join to getCustomers.clientID (CAST to BIGINT).
+- SALES_DOCUMENT (varchar): Human-readable document number (SalesDocuments.number).
+- CODE (varchar): Item code/SKU.
+- NAME (varchar): Item name (denormalized).
+- CUSTOMER (varchar): Customer name (denormalized).
+- SOLD_QUANTITY (float): Quantity sold on the line (negative for returns).
+- PURCHASE_VALUE (float): Purchase cost for the line (C.O.G.S).
+- WAREHOUSE_VALUE (float): Inventory value at warehouse for the line.
+- NET_SALES_TOTAL (float): Net sales amount (excl. VAT) for the line.
+- DISCOUNT_TOTAL (float): Total discount amount for the line.
+- DISCOUNT_PERCENTAGE (varchar): Discount percent as text (e.g., "10.00"); CAST to DECIMAL for math.
+- SALES_PROFIT (float): Profit for the line (e.g., NET_SALES_TOTAL − cost).
+- PROFIT_PERCENT (float): Profit as a percent of sales.
+- MARKUP_PERCENT (float): Markup as a percent of cost.
+- Date (date): Document date.
+- WarehouseID (varchar): Warehouse/store identifier; CAST to numeric to join to getWarehouses.
+
+Notes:
+- Grain: 1 row per invoice line. No explicit line number present; the same product can appear on multiple lines within a document.
+- Primary/foreign keys:
+  - SALES_DOCUMENT_ID → SalesDocuments.id
+  - PRODUCT_ID → getProducts.productID
+  - SERVICE_ID → services/product master (if used)
+  - CUSTOMER_ID → getCustomers.clientID
+  - WarehouseID → getWarehouses.warehouseID (normalize type)
+- Relationship to SalesDocuments (needed to mirror getSalesReport filters):
+  - type, invoiceState, paymentStatus, confirmed, employeeID, pointOfSaleID, currencyCode/rate, etc. come from SalesDocuments (join by SALES_DOCUMENT_ID).
+- How to reproduce getSalesReport from this table (typical mapping):
+  - Group by: Date, WarehouseID, PRODUCT_ID, SalesDocuments.type [and optionally hour/time if needed].
+  - Metrics:
+    - amount = SUM(SOLD_QUANTITY)
+    - price  = SUM(NET_SALES_TOTAL)  (net sales; confirm if your reporting expects gross)
+    - discount = SUM(DISCOUNT_TOTAL)
+    - code = any VALUE of CODE (or MIN/MAX for determinism)
+    - type = SalesDocuments.type (from header)
+- Filter equivalents (align to getSalesReport request parameters):
+  - Date BETWEEN @start AND @end  → use SALES_BY_INVOICE_ROWS.Date
+  - WarehouseID IN (...)          → use WarehouseID
+  - productID / productGroup / category / brand / supplier → join via getProducts
+  - customer / customerGroup                            → join to getCustomers / getCustomerGroups
+  - employeeID, pointOfSaleID, confirmed, invoiceState, paymentStatus → from SalesDocuments
+- Data types:
+  - Many numeric fields are FLOAT or VARCHAR; CAST to DECIMAL for stable aggregations and percentage math.
+- Caveats:
+  - Returns typically appear as negative SOLD_QUANTITY/amounts or as a specific SalesDocuments.type; account behavior may vary.
+  - Denormalized text fields (NAME, CUSTOMER, CODE) are for display; prefer joining to dimensions for canonical values.

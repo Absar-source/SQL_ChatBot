@@ -1,0 +1,28 @@
+Table Name: getProductStock
+Database: ERPLY
+Schema: dbo
+
+Description:
+Lightweight per‑warehouse stock snapshot from ERPLY getProductStock. Typically one row per product per warehouse per snapshot date, capturing on‑hand quantity. Used for inventory history, stock‑out detection, and simple availability reporting.
+
+Columns:
+- productID (bigint): Product identifier; join to getProducts.id.
+- amountInStock (varchar): On‑hand quantity at snapshot time (string numeric; CAST to DECIMAL for math).
+- Date (date): Snapshot date (store/account local date; no time component).
+- WarehouseID (int): Warehouse/location ID; join to getWarehouses.warehouseID.
+
+Notes:
+- Grain: Date × WarehouseID × productID. Primary key (composite): (productID, WarehouseID, Date).
+- Joins:
+  - productID → getProducts.id
+  - WarehouseID → getWarehouses.warehouseID
+- Usage:
+  - Current stock: filter to Date = (SELECT MAX(Date) …) per warehouse.
+  - Trends/stock‑outs: use LAG over Date to compute daily changes; stock‑out when CAST(amountInStock AS DECIMAL) <= 0.
+- Differences vs getStockInfo:
+  - getProductStock provides only on‑hand amount; getStockInfo also has free, reserved, orderPending, reorderPoint, etc.
+- Data types:
+  - amountInStock is VARCHAR; CAST to DECIMAL(18,3) for calculations. Quantities may be fractional for weighed items.
+- Caveats:
+  - Depending on ETL, rows with zero stock may be omitted; confirm whether your load records zeros on all dates.
+  - No currency/time‑of‑day; for intraday accuracy rely on transactional facts or getStockInfo.

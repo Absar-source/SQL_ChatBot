@@ -1,0 +1,124 @@
+Table Name: getFIFOCost
+Database: ERPLY
+Schema: dbo
+
+Description:
+FIFO cost and last purchase price info for products in ERPLY. One row per product, with organization-level FIFO/purchase price plus per‑warehouse FIFO/purchase price in wide (warehouses_n_*) columns. Includes many denormalized product attributes for convenience.
+
+Columns:
+- productID (bigint): Product identifier; join to getProducts.id.
+- name (varchar): Product name (denormalized).
+- code (varchar): Primary SKU/barcode; alternates in code2–code8.
+- code2 (varchar): Alternate code/barcode.
+- code3 (varchar): Alternate code/barcode.
+- supplierCode (varchar): Supplier’s product code.
+- code5 (varchar): Alternate code.
+- code6 (varchar): Alternate code.
+- code7 (varchar): Alternate code.
+- code8 (varchar): Alternate code.
+- groupID (bigint): Product group ID; join to getProductGroups.group_id.
+- price (float): Base net price (excl. VAT).
+- active (bigint): Active flag (0/1).
+- displayedInWebshop (bigint): Visible in webshop (0/1).
+- seriesID (bigint): Series/collection ID.
+- supplierID (bigint): Supplier ID.
+- unitID (bigint): Selling unit ID.
+- vatrateID (bigint): VAT/tax rate ID.
+- hasQuickSelectButton (bigint): Quick-select button (0/1).
+- isGiftCard (bigint): Gift card flag (0/1).
+- nonDiscountable (bigint): Discounts not allowed (0/1).
+- nonRefundable (bigint): Returns not allowed (0/1).
+- manufacturerName (varchar): Manufacturer name.
+- priorityGroupID (varchar): Priority group ID (text/numeric).
+- countryOfOriginID (varchar): Country-of-origin code/ID.
+- brandID (bigint): Brand ID.
+- length (varchar): Length (string; unit per account).
+- width (varchar): Width (string).
+- height (varchar): Height (string).
+- netWeight (varchar): Net weight (string).
+- grossWeight (varchar): Gross weight (string).
+- volume (varchar): Volume (string).
+- locationInWarehouseID (varchar): Location slot ID (string).
+- locationInWarehouseName (varchar): Location name.
+- locationInWarehouseText (varchar): Location free-text.
+- description (varchar): Description (default language).
+- longdesc (varchar): Long description (default language).
+- descriptionENG (varchar): Description (EN).
+- longdescENG (varchar): Long description (EN).
+- descriptionRUS (varchar): Description (RU).
+- longdescRUS (varchar): Long description (RU).
+- descriptionFIN (varchar): Description (FI).
+- longdescFIN (varchar): Long description (FI).
+- isUsedProduct (bigint): Used/secondhand flag (0/1).
+- containerID (bigint): Container/packaging ID.
+- cost (float): Base cost (may differ from FIFO).
+- hasSerialNumbers (bigint): Serial numbers tracked (0/1).
+- soldInPackages (bigint): Sold only in packages (0/1).
+- added (bigint): Created timestamp (Unix epoch; confirm s vs ms).
+- addedByUsername (varchar): Creator username.
+- lastModified (bigint): Last modified timestamp (Unix epoch).
+- lastModifiedByUsername (varchar): Last modifier username.
+- vatrate (float): VAT rate percent.
+- priceWithVat (float): Base price including VAT.
+- unitName (varchar): Unit name (denormalized).
+- brandName (varchar): Brand name (denormalized).
+- seriesName (varchar): Series/collection name.
+- groupName (varchar): Product group name (denormalized).
+- supplierName (varchar): Supplier name (denormalized).
+- categoryID (bigint): Category ID; join to getProductCategories.category_id.
+- categoryName (varchar): Category name (denormalized).
+- status (varchar): Status (e.g., ACTIVE/ARCHIVED).
+- taxFree (bigint): Tax-free flag (0/1).
+- isRegularGiftCard (bigint): Regular gift card flag (0/1).
+- nonStockProduct (bigint): Not tracked in stock (services) (0/1).
+- cashierMustEnterPrice (bigint): Price entered at POS (0/1).
+- rewardPointsNotAllowed (bigint): Loyalty points not awarded (0/1).
+- reorderMultiple (bigint): Reorder quantity multiple.
+- packagingType (varchar): Packaging type label.
+- attributes (varchar): Custom attributes (JSON/string).
+- backbarCharges (bigint): Salon “backbar” charges enabled (0/1).
+- lengthInMinutes (bigint): Service duration main part (minutes).
+- setupTimeInMinutes (bigint): Setup time (minutes).
+- cleanupTimeInMinutes (bigint): Cleanup time (minutes).
+- walkInService (bigint): Service supports walk-ins (0/1).
+- longAttributes (varchar): Extended attributes (JSON/string).
+- type (varchar): Item type (stock/service/bundle/etc.).
+- FIFOCost (float): Organization-level FIFO cost for the product.
+- purchasePrice (float): Last supplier purchase price (org-level).
+- serviceDuration (varchar): Service duration text.
+- itemLevelPromotionsDisabled (varchar): Disable item-level promos (flag/text).
+- registryNumber (varchar): Registry/licensing number.
+- alcoholPercentage (varchar): Alcohol % (string).
+- batches (varchar): Batch/lot setting or data.
+- exciseDeclaration (varchar): Excise declaration number.
+- exciseFermentedProductUnder6 (varchar): Excise flag/value.
+- exciseWineOver6 (varchar): Excise flag/value.
+- exciseFermentedProductOver6 (varchar): Excise flag/value.
+- exciseIntermediateProduct (varchar): Excise flag/value.
+- exciseOtherAlcohol (varchar): Excise flag/value.
+- excisePackaging (varchar): Excise packaging flag/value.
+- warehouses_{n}_warehouseID (bigint): Warehouse ID for slot n (1..11).
+- warehouses_{n}_FIFOCost (float): FIFO cost at warehouseID for slot n.
+- warehouses_{n}_purchasePrice (float): Last purchase price at warehouseID for slot n.
+- images (varchar): Image URLs/metadata (JSON/list).
+- locationInWarehouse (varchar): Location text (duplicate).
+
+Notes:
+- Primary key: productID. Grain: 1 row per product; per‑warehouse costs are stored in wide columns warehouses_{1..11}_*.
+- Core joins:
+  - productID → getProducts.id
+  - warehouses_{n}_warehouseID → getWarehouses.warehouseID (after unpivoting)
+  - groupID/categoryID/brandID/supplierID/unitID → respective product dimensions
+- Usage:
+  - For warehouse‑specific costing, normalize the wide columns with UNPIVOT/CROSS APPLY into rows (productID × warehouseID × FIFOCost × purchasePrice), then join to sales/purchase facts by product and warehouse.
+  - For historical margin on sales, prefer the cost captured on the fact table (e.g., WAREHOUSE_VALUE/PURCHASE_VALUE) to avoid retroactive cost drift.
+- Data types:
+  - Monetary values are FLOAT; cast to DECIMAL for stable aggregations.
+  - Many boolean flags are BIGINT (0/1); cast to BIT for clarity.
+  - Timestamps (added/lastModified) are Unix epoch; convert in queries (seconds vs milliseconds may vary by load).
+- Caveats:
+  - Non‑stock products (nonStockProduct = 1) may have NULL/zero FIFO costs.
+  - Organization‑level FIFOCost/purchasePrice can differ from per‑warehouse values; use per‑warehouse for location‑level analysis.
+  - The number of warehouses_{n}_* columns may vary; ensure your unpivot handles the maximum present.
+- Common filters:
+  - active = 1, status = 'ACTIVE', nonStockProduct = 0, brand/category/group filters, warehouse‑specific presence (warehouses_{n}_warehouseID IS NOT NULL).

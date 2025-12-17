@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AVA - Ask View ACT - Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .login-container {
+            background-image: url("{{ url_for('static', filename='bg.jpg') }}");
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        .login-container::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+        }
+        .login-card {
+            animation: slideUp 0.5s ease-out;
+        }
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .logo-img {
+            height: 60px;
+            margin-bottom: 20px;
+        }
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .error-message {
+            animation: shake 0.3s ease;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .login-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+        .login-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container relative flex items-center justify-center min-h-screen">
+        <div class="login-card relative bg-white bg-opacity-95 backdrop-blur-lg rounded-3xl shadow-2xl p-16 w-full max-w-md">
+            <div class="text-center mb-10">
+                <img src="{{ url_for('static', filename='ava.jpg') }}" alt="AVA Logo" class="logo-img mx-auto">
+                <h1 class="text-3xl font-bold text-gray-900 mb-2">AVA - Ask View ACT</h1>
+                <p class="text-gray-500 text-sm">AVA - Ask View ACT Dashboard</p>
+            </div>
+
+            <div id="errorMessage" class="error-message hidden bg-red-100 border border-red-300 rounded-lg p-3 text-red-700 text-sm mb-5"></div>
+            <div id="successMessage" class="success-message hidden bg-green-100 border border-green-300 rounded-lg p-3 text-green-700 text-sm mb-5"></div>
+
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="mb-5">
+                    <label for="username" class="block text-sm font-medium text-gray-700 mb-2">Username</label>
+                    <input 
+                        type="text" 
+                        id="username" 
+                        name="username" 
+                        placeholder="Enter your Erply username"
+                        required
+                        autocomplete="username"
+                        class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-sm transition-all duration-300 font-family-inter"
+                    >
+                </div>
+
+                <div class="mb-6">
+                    <label for="password" class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                    <input 
+                        type="password" 
+                        id="password" 
+                        name="password" 
+                        placeholder="Enter your password"
+                        required
+                        autocomplete="current-password"
+                        class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-sm transition-all duration-300 font-family-inter"
+                    >
+                </div>
+
+                <button type="submit" class="login-button w-full py-3 bg-gradient-to-r from-indigo-500 to-purple-600 text-white border-0 rounded-xl text-base font-semibold cursor-pointer transition-all duration-300" id="loginButton">
+                    <span id="buttonText">Sign In</span>
+                </button>
+            </form>
+
+            <div class="text-center mt-5">
+                <p class="text-gray-500 text-sm">Powered by <strong>Datazeb.com</strong></p>
+                <p class="text-gray-400 text-xs mt-2">
+                    Use your Erply credentials to access the analytics dashboard
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function handleLogin(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const loginButton = document.getElementById('loginButton');
+            const buttonText = document.getElementById('buttonText');
+            const errorMessage = document.getElementById('errorMessage');
+            const successMessage = document.getElementById('successMessage');
+
+            // Validation
+            if (!username || !password) {
+                showError('Please enter both username and password');
+                return;
+            }
+
+            // Disable button and show loading state
+            loginButton.disabled = true;
+            buttonText.innerHTML = '<span class="loading-spinner"></span>Signing in...';
+            errorMessage.classList.add('hidden');
+            successMessage.classList.add('hidden');
+
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: username,
+                        password: password
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showSuccess(`Welcome back, ${data.user.name}!`);
+                    // Redirect to dashboard after short delay
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 500);
+                } else {
+                    showError(data.error || 'Login failed. Please check your credentials.');
+                    loginButton.disabled = false;
+                    buttonText.textContent = 'Sign In';
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                showError('Network error. Please try again.');
+                loginButton.disabled = false;
+                buttonText.textContent = 'Sign In';
+            }
+        }
+
+        function showError(message) {
+            const errorElement = document.getElementById('errorMessage');
+            errorElement.textContent = message;
+            errorElement.classList.remove('hidden');
+            
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                errorElement.classList.add('hidden');
+            }, 5000);
+        }
+
+        function showSuccess(message) {
+            const successElement = document.getElementById('successMessage');
+            successElement.textContent = message;
+            successElement.classList.remove('hidden');
+        }
+
+        // Allow Enter key to submit form
+        document.getElementById('username').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                document.getElementById('password').focus();
+            }
+        });
+
+        document.getElementById('password').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                document.getElementById('loginForm').dispatchEvent(new Event('submit'));
+            }
+        });
+
+        // Clear error on input
+        ['username', 'password'].forEach(id => {
+            document.getElementById(id).addEventListener('input', () => {
+                document.getElementById('errorMessage').classList.add('hidden');
+            });
+        });
+
+        // Set initial focus
+        document.getElementById('username').focus();
+    </script>
+</body>
+</html>

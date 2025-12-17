@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Logs - AVA Analytics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Inter', sans-serif;
+            background-image: url('{{ url_for("static", filename="bg.jpg") }}');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.5);
+            pointer-events: none;
+            z-index: -1;
+        }
+        .glassmorphism {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-in { animation: slideIn 0.5s ease-out; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out; }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .status-success {
+            background-color: #D1FAE5;
+            color: #065F46;
+        }
+        .status-error {
+            background-color: #FEE2E2;
+            color: #7F1D1D;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3B82F6;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #2563EB;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .sql-code {
+            background: #1F2937;
+            color: #10B981;
+            padding: 12px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            max-height: 200px;
+        }
+        .table-container {
+            max-height: calc(100vh - 400px);
+            overflow-y: auto;
+        }
+        @keyframes pulse-refresh {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .pulse-refresh {
+            animation: pulse-refresh 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="glassmorphism shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <img src="{{ url_for('static', filename='ava.jpg') }}" alt="Logo" class="h-12 rounded-lg">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800">📋 Chat Logs Viewer</h1>
+                        <p class="text-sm text-gray-600">System Analytics & Audit Trail</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="text-right">
+                        <p class="text-sm font-medium text-gray-800" id="userName">Loading...</p>
+                        <p class="text-xs text-gray-600" id="userRole">Admin Access</p>
+                    </div>
+                    <button onclick="logout()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition font-medium">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container mx-auto px-6 py-8">
+        <!-- Last Data Refresh Info Card -->
+        <div class="glassmorphism rounded-xl shadow-lg p-6 mb-6 animate-slide-in bg-gradient-to-r from-amber-50 to-orange-50 border-l-4 border-orange-500">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4 flex-1">
+                    <div class="text-4xl pulse-refresh">🔄</div>
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-gray-600">📅 Last Data Refresh</p>
+                        <p class="text-2xl font-bold text-orange-600" id="lastRefreshDate">Loading...</p>
+                        <p class="text-sm text-gray-600 mt-1" id="lastRefreshTime">Fetching refresh information...</p>
+                    </div>
+                </div>
+                <button onclick="refreshDataInfo()" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg transition font-medium text-sm whitespace-nowrap ml-4">
+                    🔄 Refresh
+                </button>
+            </div>
+        </div>
+
+        <!-- Filters Card -->
+        <div class="glassmorphism rounded-xl shadow-lg p-6 mb-6 animate-slide-in">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">🔍 Filters & Search</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Username</label>
+                    <input type="text" id="filterUsername" placeholder="Filter by username..." 
+                        class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                    <select id="filterStatus" class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="">All Status</option>
+                        <option value="success">Success</option>
+                        <option value="error">Error</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Date From</label>
+                    <input type="date" id="filterDateFrom" class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Date To</label>
+                    <input type="date" id="filterDateTo" class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div class="flex items-end space-x-2">
+                    <button onclick="applyFilters()" class="flex-1 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 transition font-medium">
+                        Apply Filters
+                    </button>
+                    <button onclick="resetFilters()" class="flex-1 px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-lg transition font-medium">
+                        Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="glassmorphism rounded-xl shadow-lg p-6 animate-slide-in">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600">Total Queries</p>
+                        <p class="text-3xl font-bold text-blue-600" id="statTotal">0</p>
+                    </div>
+                    <div class="text-4xl">📊</div>
+                </div>
+            </div>
+            <div class="glassmorphism rounded-xl shadow-lg p-6 animate-slide-in">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600">Successful</p>
+                        <p class="text-3xl font-bold text-green-600" id="statSuccess">0</p>
+                    </div>
+                    <div class="text-4xl">✅</div>
+                </div>
+            </div>
+            <div class="glassmorphism rounded-xl shadow-lg p-6 animate-slide-in">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600">Errors</p>
+                        <p class="text-3xl font-bold text-red-600" id="statError">0</p>
+                    </div>
+                    <div class="text-4xl">❌</div>
+                </div>
+            </div>
+            <div class="glassmorphism rounded-xl shadow-lg p-6 animate-slide-in">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600">Success Rate</p>
+                        <p class="text-3xl font-bold text-indigo-600" id="statRate">0%</p>
+                    </div>
+                    <div class="text-4xl">📈</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Logs Table -->
+        <div class="glassmorphism rounded-xl shadow-lg p-6 animate-slide-in">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-semibold text-gray-800">📝 Chat Logs</h2>
+                <div class="flex items-center space-x-3">
+                    <button onclick="exportLogs()" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition font-medium text-sm">
+                        📥 Export CSV
+                    </button>
+                    <span class="text-sm text-gray-600">
+                        Showing <span id="logCount">0</span> entries
+                    </span>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="w-full">
+                    <thead class="sticky top-0">
+                        <tr class="border-b-2 border-blue-200">
+                            <th class="px-4 py-3 bg-gradient-to-r from-blue-50 to-indigo-50 font-semibold text-left text-sm">Timestamp</th>
+                            <th class="px-4 py-3 bg-gradient-to-r from-blue-50 to-indigo-50 font-semibold text-left text-sm">Username</th>
+                            <th class="px-4 py-3 bg-gradient-to-r from-blue-50 to-indigo-50 font-semibold text-left text-sm">Question</th>
+                            <th class="px-4 py-3 bg-gradient-to-r from-blue-50 to-indigo-50 font-semibold text-left text-sm">Status</th>
+                            <th class="px-4 py-3 bg-gradient-to-r from-blue-50 to-indigo-50 font-semibold text-left text-sm">Group</th>
+                            <th class="px-4 py-3 bg-gradient-to-r from-blue-50 to-indigo-50 font-semibold text-left text-sm">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logsTableBody">
+                        <tr>
+                            <td colspan="6" class="px-4 py-8 text-center text-gray-500">Loading logs...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="flex items-center justify-between mt-6 pt-4 border-t border-gray-200">
+                <div class="text-sm text-gray-600">
+                    Page <span id="currentPage">1</span> of <span id="totalPages">1</span>
+                </div>
+                <div class="flex space-x-2">
+                    <button onclick="previousPage()" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-lg transition font-medium text-sm">← Previous</button>
+                    <button onclick="nextPage()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition font-medium text-sm">Next →</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detail Modal -->
+    <div id="detailModal" class="modal">
+        <div class="bg-white rounded-xl shadow-2xl max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="sticky top-0 bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-6 flex justify-between items-center">
+                <h2 class="text-xl font-bold">📋 Query Details</h2>
+                <button onclick="closeModal()" class="text-white hover:bg-white/20 p-2 rounded-lg transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="text-sm font-semibold text-gray-700">Question:</label>
+                    <p id="modalQuestion" class="text-gray-800 mt-1 p-3 bg-gray-50 rounded-lg break-words"></p>
+                </div>
+                <div>
+                    <label class="text-sm font-semibold text-gray-700">SQL Query:</label>
+                    <div id="modalSQL" class="sql-code mt-1"></div>
+                </div>
+                <div>
+                    <label class="text-sm font-semibold text-gray-700">Answer/Error:</label>
+                    <div id="modalAnswer" class="text-gray-800 mt-1 p-3 bg-gray-50 rounded-lg max-h-48 overflow-y-auto text-sm font-mono break-words"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-sm font-semibold text-gray-700">User:</label>
+                        <p id="modalUser" class="text-gray-800 mt-1"></p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-semibold text-gray-700">Timestamp:</label>
+                        <p id="modalTimestamp" class="text-gray-800 mt-1"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allLogs = [];
+        let filteredLogs = [];
+        let currentPage = 1;
+        const logsPerPage = 10;
+
+        async function checkAuth() {
+            try {
+                const response = await fetch('/api/auth/status');
+                const result = await response.json();
+                
+                if (!result.authenticated) {
+                    window.location.href = '/';
+                    return;
+                }
+
+                document.getElementById('userName').textContent = result.user.name;
+                loadLogs();
+            } catch (error) {
+                console.error('Auth check failed:', error);
+                window.location.href = '/';
+            }
+        }
+
+        async function getLastRefreshDate() {
+            try {
+                const response = await fetch('/api/data/last-refresh');
+                const result = await response.json();
+                
+                if (result.success && result.lastRefreshDate) {
+                    const lastRefresh = new Date(result.lastRefreshDate);
+                    const formattedDate = lastRefresh.toLocaleDateString('en-US', {
+                        weekday: 'long',
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                    });
+                    
+                    const formattedTime = lastRefresh.toLocaleTimeString('en-US', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        hour12: true
+                    });
+                    
+                    const timeAgo = getTimeAgo(lastRefresh);
+                    
+                    document.getElementById('lastRefreshDate').textContent = formattedDate;
+                    document.getElementById('lastRefreshTime').textContent = `${formattedTime} • ${timeAgo}`;
+                    
+                    console.log('✅ Last refresh date loaded:', formattedDate);
+                } else {
+                    document.getElementById('lastRefreshDate').textContent = 'No data available';
+                    document.getElementById('lastRefreshTime').textContent = 'Unable to determine last refresh';
+                }
+            } catch (error) {
+                console.error('Error loading last refresh date:', error);
+                document.getElementById('lastRefreshDate').textContent = 'Error loading';
+                document.getElementById('lastRefreshTime').textContent = 'Failed to fetch refresh information';
+            }
+        }
+
+        function getTimeAgo(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+            
+            if (seconds < 60) {
+                return 'Just now';
+            } else if (seconds < 3600) {
+                const minutes = Math.floor(seconds / 60);
+                return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
+            } else if (seconds < 86400) {
+                const hours = Math.floor(seconds / 3600);
+                return `${hours} hour${hours > 1 ? 's' : ''} ago`;
+            } else if (seconds < 604800) {
+                const days = Math.floor(seconds / 86400);
+                return `${days} day${days > 1 ? 's' : ''} ago`;
+            } else {
+                const weeks = Math.floor(seconds / 604800);
+                return `${weeks} week${weeks > 1 ? 's' : ''} ago`;
+            }
+        }
+
+        function refreshDataInfo() {
+            document.getElementById('lastRefreshDate').textContent = 'Refreshing...';
+            document.getElementById('lastRefreshTime').textContent = 'Fetching latest information...';
+            getLastRefreshDate();
+        }
+
+        async function loadLogs() {
+            try {
+                const response = await fetch('/api/logs');
+                const result = await response.json();
+                
+                if (result.success) {
+                    allLogs = result.data || [];
+                    filteredLogs = [...allLogs];
+                    currentPage = 1;
+                    updateStats();
+                    renderLogs();
+                } else {
+                    console.error('Failed to load logs:', result.error);
+                }
+            } catch (error) {
+                console.error('Error loading logs:', error);
+            }
+        }
+
+        function updateStats() {
+            const total = filteredLogs.length;
+            const success = filteredLogs.filter(log => log.Status === 'success').length;
+            const errors = filteredLogs.filter(log => log.Status === 'error').length;
+            const rate = total > 0 ? ((success / total) * 100).toFixed(1) : 0;
+
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statSuccess').textContent = success;
+            document.getElementById('statError').textContent = errors;
+            document.getElementById('statRate').textContent = rate + '%';
+        }
+
+        function renderLogs() {
+            const start = (currentPage - 1) * logsPerPage;
+            const end = start + logsPerPage;
+            const paginatedLogs = filteredLogs.slice(start, end);
+
+            const tbody = document.getElementById('logsTableBody');
+            if (paginatedLogs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">No logs found</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = paginatedLogs.map((log, index) => `
+                <tr class="${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} hover:bg-blue-50 transition border-b border-gray-200">
+                    <td class="px-4 py-3 text-sm text-gray-700 whitespace-nowrap">${formatDate(log.Timestamp)}</td>
+                    <td class="px-4 py-3 text-sm">
+                        <span class="font-medium text-gray-800">${log.UserName || 'N/A'}</span>
+                    </td>
+                    <td class="px-4 py-3 text-sm text-gray-700">
+                        <div class="truncate max-w-xs" title="${log.Question || ''}">${(log.Question || 'N/A').substring(0, 50)}...</div>
+                    </td>
+                    <td class="px-4 py-3 text-sm">
+                        <span class="status-badge status-${log.Status}">${log.Status.toUpperCase()}</span>
+                    </td>
+                    <td class="px-4 py-3 text-sm text-gray-700">${log.ChatGroup || 'N/A'}</td>
+                    <td class="px-4 py-3 text-sm">
+                        <button onclick='viewDetail(${JSON.stringify(log).replaceAll('"', '&quot;')})' 
+                            class="px-3 py-1 bg-blue-100 text-blue-600 hover:bg-blue-200 rounded transition text-xs font-medium">
+                            View
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            document.getElementById('logCount').textContent = filteredLogs.length;
+            document.getElementById('currentPage').textContent = currentPage;
+            document.getElementById('totalPages').textContent = Math.ceil(filteredLogs.length / logsPerPage);
+        }
+
+        function applyFilters() {
+            const username = document.getElementById('filterUsername').value.toLowerCase();
+            const status = document.getElementById('filterStatus').value;
+            const dateFrom = document.getElementById('filterDateFrom').value;
+            const dateTo = document.getElementById('filterDateTo').value;
+
+            filteredLogs = allLogs.filter(log => {
+                const matchUsername = !username || (log.UserName && log.UserName.toLowerCase().includes(username));
+                const matchStatus = !status || log.Status === status;
+                const logDate = new Date(log.Timestamp).toISOString().split('T')[0];
+                const matchDateFrom = !dateFrom || logDate >= dateFrom;
+                const matchDateTo = !dateTo || logDate <= dateTo;
+                
+                return matchUsername && matchStatus && matchDateFrom && matchDateTo;
+            });
+
+            currentPage = 1;
+            updateStats();
+            renderLogs();
+        }
+
+        function resetFilters() {
+            document.getElementById('filterUsername').value = '';
+            document.getElementById('filterStatus').value = '';
+            document.getElementById('filterDateFrom').value = '';
+            document.getElementById('filterDateTo').value = '';
+            
+            filteredLogs = [...allLogs];
+            currentPage = 1;
+            updateStats();
+            renderLogs();
+        }
+
+        function nextPage() {
+            const maxPage = Math.ceil(filteredLogs.length / logsPerPage);
+            if (currentPage < maxPage) {
+                currentPage++;
+                renderLogs();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function previousPage() {
+            if (currentPage > 1) {
+                currentPage--;
+                renderLogs();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function viewDetail(log) {
+            document.getElementById('modalQuestion').textContent = log.Question || 'N/A';
+            document.getElementById('modalSQL').textContent = log.QuerySQL || 'No SQL query';
+            document.getElementById('modalAnswer').textContent = log.Answer || log.Error || 'No data';
+            document.getElementById('modalUser').textContent = log.UserName || 'N/A';
+            document.getElementById('modalTimestamp').textContent = formatDate(log.Timestamp);
+            document.getElementById('detailModal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('detailModal').classList.remove('show');
+        }
+
+        function formatDate(timestamp) {
+            return new Date(timestamp).toLocaleString();
+        }
+
+        async function exportLogs() {
+            try {
+                window.location.href = '/api/logs/export';
+            } catch (error) {
+                console.error('Export error:', error);
+                alert('Failed to export logs');
+            }
+        }
+
+        async function logout() {
+            try {
+                await fetch('/api/auth/logout', { method: 'POST' });
+                window.location.href = '/';
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+        }
+
+        document.getElementById('detailModal').addEventListener('click', (e) => {
+            if (e.target.id === 'detailModal') closeModal();
+        });
+
+        window.addEventListener('load', () => {
+            checkAuth();
+            getLastRefreshDate();
+            // Refresh every 5 minutes
+            setInterval(getLastRefreshDate, 5 * 60 * 1000);
+        });
+    </script>
+</body>
+</html>

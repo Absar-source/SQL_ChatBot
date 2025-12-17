@@ -1,0 +1,52 @@
+Table Name: getStocktakings
+Database: ERPLY
+Schema: dbo
+
+Description:
+Header records for stocktaking (inventory count) sessions in ERPLY. One row per stocktaking task, with scope filters, status, timestamps, and links to resulting inventory adjustments.
+
+Columns:
+- stocktakingID (bigint): Stocktaking document ID (primary key).
+- warehouses (varchar): Warehouse IDs list (CSV/JSON); split to join.
+- prodgroupID (bigint): Filtered product group ID (if scoped).
+- brandID (bigint): Filtered brand ID (if scoped).
+- supplierID (bigint): Filtered supplier ID (if scoped).
+- locationInWarehouse (varchar): Location filter or note text.
+- onlyItemsWithoutWarehouseLocation (bigint): Include only items without a bin (0/1).
+- excludeReservations (bigint): Ignore reserved stock in counts (0/1).
+- status (varchar): Stocktaking status (e.g., OPEN/CONFIRMED/CANCELLED).
+- added (bigint): Created timestamp (Unix epoch; confirm s vs ms).
+- addedByUserName (varchar): Username who created the stocktaking.
+- lastModified (bigint): Last modified timestamp (Unix epoch).
+- confirmedTimestamp (bigint): Confirmation time (Unix epoch).
+- confirmedByUserName (varchar): Username who confirmed.
+- productCategoryID (bigint): Filtered category ID (if scoped).
+- numberOfRows (bigint): Count of line items in this stocktake.
+- inventoryRegistrationID (bigint): Linked inventory registration doc ID.
+- inventoryWriteOffID (bigint): Linked inventory write‑off doc ID.
+- addedByEmployeeID (bigint): Employee ID who created; join to employees.
+- confirmedByEmployeeID (bigint): Employee ID who confirmed; join to employees.
+
+Notes:
+- Primary key: stocktakingID. Grain: 1 row per stocktaking session (header).
+- Foreign keys/joins:
+  - warehouses (split) → getWarehouses.warehouseID
+  - prodgroupID → getProductGroups.id
+  - brandID → Brands.id
+  - supplierID → getSuppliers.supplierID
+  - productCategoryID → getProductCategories.id
+  - addedByEmployeeID, confirmedByEmployeeID → getEmployees.employeeID
+  - inventoryRegistrationID → getInventoryRegistrations.inventoryRegistrationID
+  - inventoryWriteOffID → getInventoryWriteOffs.inventoryWriteOffID
+- Usage:
+  - Use to list/track stocktakes and link to resulting adjustments (registration/write‑off).
+  - Scope columns (brand/group/category/supplier/location) describe which items were counted.
+- Data types:
+  - Boolean‑like flags are BIGINT (0/1); CAST to BIT.
+  - Timestamps are Unix epoch; convert with DATEADD(SECOND, ..., '1970-01-01').
+  - warehouses is a string list; normalize with STRING_SPLIT/OPENJSON.
+- Common filters:
+  - status = 'CONFIRMED', confirmedTimestamp BETWEEN @start AND @end, warehouses includes X.
+- Caveats:
+  - warehouses may contain multiple IDs; analyses by store require exploding to rows.
+  - numberOfRows is header summary; line‑level counts live in stocktaking detail tables (if present).

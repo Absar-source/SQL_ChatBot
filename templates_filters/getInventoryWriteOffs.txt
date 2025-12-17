@@ -1,0 +1,51 @@
+Table Name: getInventoryWriteOffs
+Database: ERPLY
+Schema: dbo
+
+Description:
+Inventory write-off documents from ERPLY. Rows represent write-off headers with embedded line data (product, qty, price) when flattened. Used to record negative inventory adjustments (damage, loss, expiry) and to reconcile stocktakings.
+
+Columns:
+- inventoryWriteOffID (bigint): Write-off document ID (header).
+- inventoryWriteOffNo (bigint): Human-readable document number.
+- creatorID (bigint): Employee who created the document; join to getEmployees.employeeID.
+- warehouseID (bigint): Location where stock was written off; join to getWarehouses.warehouseID.
+- inventoryID (bigint): Related inventory doc ID (context/link; optional).
+- stocktakingID (bigint): Source stocktaking ID if created from a count; join to getStocktakings.stocktakingID.
+- recipientID (bigint): Recipient/cost center ID (context-specific; optional).
+- currencyCode (varchar): Document currency (ISO 4217).
+- currencyRate (varchar): Rate to base currency (text numeric; CAST for math).
+- date (varchar): Document date string; CONVERT to DATE.
+- inventoryTransactionDate (varchar): Effective stock ledger date; CONVERT to DATE/DATETIME.
+- comments (varchar): Free-text comments/reason.
+- reasonID (bigint): Write-off reason code (lookup if available).
+- confirmed (bigint): Confirmation flag (0/1).
+- added (bigint): Created timestamp (Unix epoch; seconds/ms—confirm).
+- lastModified (bigint): Last modified timestamp (Unix epoch).
+- attributes (varchar): Custom fields (JSON/text).
+- stableRowID (float): Line identifier; use with inventoryWriteOffID as composite key.
+- productID (float): Product on the write-off line; join to getProducts.id (CAST to BIGINT).
+- price (varchar): Unit cost for the write-off line (text numeric; CAST to DECIMAL).
+- amount (varchar): Quantity written off (text numeric; treat as negative movement; CAST).
+- jdoc (float): Raw JSON/metadata (data type may vary; treat as text if present).
+- 0 (float): Source artifact; ignore.
+
+Notes:
+- Grain: Header × line. Recommended key: (inventoryWriteOffID, stableRowID). Some ETL exports flatten one line per row with header fields repeated.
+- Core joins:
+  - productID → getProducts.id
+  - warehouseID → getWarehouses.warehouseID
+  - creatorID → getEmployees.employeeID
+  - stocktakingID → getStocktakings.stocktakingID
+  - reasonID → WriteOffReasons.reasonID (if you maintain a reasons lookup)
+- Amount/value:
+  - Extended value = CAST(price AS DECIMAL) * CAST(amount AS DECIMAL). Write-offs reduce stock and value; apply negative sign in inventory movement calculations.
+  - Multi-currency: use currencyCode/currencyRate if consolidating to base currency.
+- Dates:
+  - Prefer inventoryTransactionDate for inventory ledger timing; date is the document date.
+  - Convert epoch fields (added, lastModified) with DATEADD(SECOND, ..., '1970-01-01') (adjust if ms).
+- Data quality:
+  - Several numeric fields are VARCHAR/FLOAT; CAST to consistent DECIMAL/BIGINT before joins/aggregations.
+  - Column named "0" is a malformed/unused field—exclude in queries.
+- Common filters:
+  - confirmed = 1, inventoryTransactionDate BETWEEN @start AND @end, warehouseID IN (...), reasonID IN (...).

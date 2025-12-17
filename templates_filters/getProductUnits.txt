@@ -1,0 +1,33 @@
+Table Name: getProductUnits
+Database: ERPLY
+Schema: dbo
+
+Description:
+Unit of measure master (e.g., pcs, kg, L) used by products and related tables. Provides localized names and a display order. No conversion factors are stored here.
+
+Columns:
+- id (bigint): Unit ID (primary key).
+- order (bigint): Display/order index among units (reference as [order] in T‑SQL).
+- added (bigint): Created timestamp (Unix epoch; confirm seconds vs milliseconds).
+- addedby (varchar): Username/login that created the unit.
+- changed (bigint): Last modified timestamp (Unix epoch).
+- changedby (varchar): Username/login that last modified the unit.
+- name_en (varchar): Unit name (English).
+- name_et (varchar): Unit name (Estonian).
+- name_lv (varchar): Unit name (Latvian).
+- name_ru (varchar): Unit name (Russian).
+- name_fi (varchar): Unit name (Finnish).
+- name_el (varchar): Unit name (Greek).
+- name_es (varchar): Unit name (Spanish).
+- name_de (varchar): Unit name (German).
+- name_sv (varchar): Unit name (Swedish).
+- name_lt (varchar): Unit name (Lithuanian).
+
+Notes:
+- Primary key: id. Grain: 1 row per unit of measure.
+- Core joins:
+  - getProducts.unit_id → getProductUnits.id
+  - Also referenced as unitID in product child tables (getRecipes, getContainerInfo, getStockInfo, getFIFOCost, getMatrixVariations, getPackageInfo, getReplacementProducts, getRelatedProducts, getParameters, getPackagingMaterials).
+- Localization: choose COALESCE(name_en, name_fi, name_ru, ...) per user locale.
+- Timestamps: convert with DATEADD(SECOND, added, '1970-01-01') and same for changed (adjust if ms).
+- Caveats: [order] is a reserved word in SQL Server—always bracket it. No unit conversion ratios are included.

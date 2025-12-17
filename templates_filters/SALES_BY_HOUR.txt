@@ -1,0 +1,17 @@
+Table Name: SALES_BY_HOUR
+Database: ERPLY
+Schema: dbo
+Description:
+
+columns:
+    - HOUR (varchar)
+    - SOLD_QUANTITY (float)
+    - PURCHASE_VALUE (float)
+    - WAREHOUSE_VALUE (float)
+    - NET_SALES_TOTAL (float)
+    - DISCOUNT_TOTAL (float)
+    - DISCOUNT_PERCENTAGE (varchar)
+    - SALES_PROFIT (float)
+    - PROFIT_PERCENT (float)
+    - MARKUP_PERCENT (float)
+    - WarehouseID (varchar)

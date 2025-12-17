@@ -1,0 +1,49 @@
+Table Name: getInventoryRegistrations
+Database: ERPLY
+Schema: dbo
+
+Description:
+Inventory registration documents (positive stock adjustments) from ERPLY. Rows typically represent headers with embedded line details (product, quantity, unit price). Used to record increases to stock (found items, initial balances, corrections) and to reconcile stocktakings.
+
+Columns:
+- inventoryRegistrationID (bigint): Registration document ID (header).
+- inventoryRegistrationNo (bigint): Human‑readable document number.
+- creatorID (bigint): Employee who created the document; join to getEmployees.employeeID.
+- warehouseID (bigint): Location receiving stock; join to getWarehouses.warehouseID.
+- inventoryID (bigint): Related inventory doc ID (context/link; optional).
+- stocktakingID (bigint): Source stocktaking ID if created from a count; join to getStocktakings.stocktakingID.
+- supplierID (bigint): Supplier/owner reference (if applicable); join to getSuppliers.supplierID.
+- reasonID (bigint): Registration reason code (lookup if available).
+- currencyCode (varchar): Document currency (ISO 4217).
+- currencyRate (varchar): Rate to base currency (text numeric; CAST for math).
+- date (varchar): Document date string; CONVERT to DATE.
+- inventoryTransactionDate (varchar): Effective stock ledger date; CONVERT to DATE/DATETIME.
+- cause (varchar): Free‑text reason/cause.
+- confirmed (bigint): Confirmation flag (0/1).
+- added (bigint): Created timestamp (Unix epoch; confirm s vs ms).
+- lastModified (bigint): Last modified timestamp (Unix epoch).
+- productID (float): Product on the registration line; join to getProducts.id (CAST to BIGINT).
+- price (varchar): Unit cost for the line (text numeric; CAST to DECIMAL).
+- amount (varchar): Quantity registered (text numeric; typically positive; CAST).
+- 0 (float): Source artifact; ignore.
+
+Notes:
+- Grain: Header × line. Recommended composite key: (inventoryRegistrationID, productID) — if duplicates may occur, derive a line number with ROW_NUMBER().
+- Core joins:
+  - productID → getProducts.id
+  - warehouseID → getWarehouses.warehouseID
+  - creatorID → getEmployees.employeeID
+  - supplierID → getSuppliers.supplierID
+  - stocktakingID → getStocktakings.stocktakingID
+  - reasonID → InventoryRegistrationReasons.reasonID (if maintained)
+- Amount/value:
+  - Extended value = CAST(price AS DECIMAL) * CAST(amount AS DECIMAL). Registrations increase stock and value.
+  - Use inventoryTransactionDate for inventory ledger timing; date is the document date.
+- Data types:
+  - Several numeric fields are VARCHAR/FLOAT — normalize types (BIGINT/DECIMAL) before joins and aggregations.
+  - Convert epoch timestamps with DATEADD(SECOND, <value>, '1970-01-01') (adjust if ms).
+- Common filters:
+  - confirmed = 1; inventoryTransactionDate BETWEEN @start AND @end; warehouseID IN (...); productID IN (...); reasonID IN (...).
+- Caveats:
+  - Column named "0" is a malformed/unused field — exclude it.
+  - Multi‑currency consolidation requires currencyCode/currencyRate or separate FX tables.

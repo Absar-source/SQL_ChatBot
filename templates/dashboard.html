@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AVA - Ask View ACT</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        /* ==================== GLOBAL STYLES ==================== */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-image: url('{{ url_for("static", filename="bg.jpg") }}');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.5);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* ==================== GLASSMORPHISM ==================== */
+        .glassmorphism {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            position: relative;
+        }
+
+        /* ==================== ANIMATIONS ==================== */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .animate-slide-in {
+            animation: slideIn 0.5s ease-out;
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        /* ==================== TABS ==================== */
+        .tab-active {
+            border-bottom: 3px solid #3B82F6;
+            color: #3B82F6;
+            font-weight: 600;
+        }
+
+        /* ==================== TEMPLATE CARDS ==================== */
+        .template-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .template-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+        }
+
+        /* ==================== AUTOCOMPLETE ==================== */
+        .autocomplete-dropdown {
+            position: absolute;
+            z-index: 500;
+            max-height: 320px;
+            overflow-y: auto;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .autocomplete-item {
+            transition: all 0.2s ease;
+        }
+
+        .autocomplete-item:hover {
+            background: #EFF6FF;
+            transform: translateX(4px);
+        }
+
+        /* ==================== QUICK ACTIONS ==================== */
+        .quick-action-btn {
+            transition: all 0.3s ease;
+        }
+
+        .quick-action-btn:hover {
+            transform: scale(1.05);
+        }
+
+        /* ==================== SCROLLBAR ==================== */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #3B82F6;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #2563EB;
+        }
+
+        /* ==================== BADGE ==================== */
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* ==================== DATE INPUT WRAPPER ==================== */
+        .date-input-wrapper {
+            position: relative;
+            z-index: 100;
+        }
+
+        .date-input-display {
+            padding: 10px 12px;
+            border: 1px solid #D1D5DB;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+            position: relative;
+            z-index: 100;
+        }
+
+        .date-input-display:hover {
+            border-color: #3B82F6;
+            background: #F0F9FF;
+        }
+
+        .date-input-display.active {
+            border-color: #3B82F6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        /* ==================== CALENDAR CONTAINER (FLOATING ON TOP) ==================== */
+        .calendar-container {
+            position: fixed !important;
+            z-index: 999999 !important;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            padding: 12px;
+            margin-top: 0;
+            min-width: 320px;
+            display: none;
+            top: auto !important;
+            left: auto !important;
+            max-height: calc(100vh - 100px);
+            overflow-y: auto;
+        }
+
+        .calendar-container.active {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        /* ==================== CALENDAR HEADER ==================== */
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .calendar-header button {
+            background: #3B82F6;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .calendar-header button:hover {
+            background: #2563EB;
+            transform: scale(1.05);
+        }
+
+        /* ==================== CALENDAR MONTH ==================== */
+        .calendar-month {
+            text-align: center;
+            font-weight: 600;
+            font-size: 12px;
+            color: #1F2937;
+            margin-bottom: 8px;
+        }
+
+        /* ==================== CALENDAR CONTROLS ==================== */
+        .calendar-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .calendar-controls button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            color: #3B82F6;
+            padding: 2px 8px;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+
+        .calendar-controls button:hover {
+            background: #F0F9FF;
+        }
+
+        /* ==================== CALENDAR GRID ==================== */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 2px;
+            margin-bottom: 8px;
+        }
+
+        /* ==================== CALENDAR DAY HEADER ==================== */
+        .calendar-day-header {
+            text-align: center;
+            font-weight: 600;
+            font-size: 10px;
+            color: #6B7280;
+            padding: 4px 0;
+        }
+
+        /* ==================== CALENDAR DAY ==================== */
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            border: 1px solid #E5E7EB;
+            background: white;
+            transition: all 0.2s;
+            font-weight: 400;
+        }
+
+        .calendar-day:hover {
+            background: #F0F9FF;
+            border-color: #3B82F6;
+            transform: scale(1.05);
+        }
+
+        .calendar-day.empty {
+            cursor: default;
+            opacity: 0.3;
+        }
+
+        .calendar-day.other-month {
+            color: #D1D5DB;
+            background: #F9FAFB;
+            cursor: default;
+        }
+
+        .calendar-day.selected {
+            background: #3B82F6;
+            color: white;
+            border-color: #3B82F6;
+            font-weight: 600;
+        }
+
+        .calendar-day.in-range {
+            background: #DBEAFE;
+            color: #1F2937;
+            border-color: #93C5FD;
+        }
+
+        .calendar-day.range-start,
+        .calendar-day.range-end {
+            background: #3B82F6;
+            color: white;
+            border-color: #3B82F6;
+            font-weight: 600;
+        }
+
+        /* ==================== CALENDAR WRAPPER ==================== */
+        .calendar-wrapper {
+            display: flex;
+            gap: 12px;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .calendar {
+            flex: 1;
+        }
+
+        /* ==================== DATE RANGE DISPLAY ==================== */
+        .date-range-display {
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #E5E7EB;
+        }
+
+        .date-range-label {
+            font-size: 10px;
+            color: #6B7280;
+            margin-bottom: 3px;
+            font-weight: 500;
+        }
+
+        .date-range-value {
+            font-size: 12px;
+            font-weight: 600;
+            color: #1F2937;
+        }
+
+        .date-range-item {
+            flex: 1;
+            text-align: center;
+        }
+
+        /* ==================== CALENDAR ACTIONS ==================== */
+        .calendar-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #E5E7EB;
+        }
+
+        .calendar-actions button {
+            flex: 1;
+            padding: 6px 12px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+
+        .calendar-actions .apply {
+            background: #3B82F6;
+            color: white;
+        }
+
+        .calendar-actions .apply:hover {
+            background: #2563EB;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .calendar-actions .cancel {
+            background: #E5E7EB;
+            color: #1F2937;
+        }
+
+        .calendar-actions .cancel:hover {
+            background: #D1D5DB;
+        }
+
+        /* ==================== BACKDROP EFFECT ==================== */
+        body.calendar-open::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            /* background: rgba(0, 0, 0, 0.15); */
+            /* backdrop-filter: blur(3px); */
+            z-index: 999998 !important;
+            pointer-events: none;
+            opacity: 1;
+            transition: opacity 0.2s;
+        }
+
+        /* ==================== MAIN CONTENT AREAS ==================== */
+        .lg\:col-span-3 {
+            position: relative;
+            z-index: 1;
+        }
+
+        #templateParams {
+            position: relative;
+            z-index: 2;
+        }
+
+        #chartDisplay,
+        #sqlDisplay,
+        #errorDisplay {
+            position: relative;
+            z-index: 2;
+        }
+
+        #loadingIndicator {
+            position: relative;
+            z-index: 3;
+        }
+
+        /* ==================== QUERY INPUT ==================== */
+        #queryInput {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ==================== RESPONSIVE ==================== */
+        @media (max-width: 1200px) {
+            .calendar-container {
+                min-width: calc(100vw - 40px);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .calendar-wrapper {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .calendar-container {
+                min-width: calc(100vw - 20px);
+                padding: 15px;
+                left: 10px !important;
+                right: 10px !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="glassmorphism shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <img src="{{ url_for('static', filename='ava.jpg') }}" alt="Logo" class="h-12 rounded-lg">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800">AVA - Ask View ACT</h1>
+                        <p class="text-sm text-gray-600">Powered by Datazeb.com</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <span class="badge bg-green-100 text-green-700">✓ Connected</span>
+                    <button id="logsButton" onclick="goToLogs()"
+                        class="hidden px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-medium shadow-lg quick-action-btn">
+                        📋 View Logs
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container mx-auto px-6 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <!-- Sidebar -->
+            <div class="lg:col-span-1">
+                <div class="glassmorphism rounded-xl shadow-lg p-6 space-y-6 animate-slide-in sticky top-24">
+                    <!-- Tabs -->
+                    <div class="flex border-b border-gray-200">
+                        <button onclick="switchTab('templates')" id="tab-templates"
+                            class="flex-1 py-2 text-sm tab-active">
+                            📋 Templates
+                        </button>
+                        <a href="/chat"
+                            class="flex-1 py-2 text-sm text-gray-600 text-center hover:text-blue-600 transition">
+                            💬 Chat
+                        </a>
+                    </div>
+
+                    <!-- Templates Tab -->
+                    <div id="templates-content">
+                        <!-- Quick Stats -->
+                        <div class="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-lg p-4 text-white mb-4">
+                            <div class="text-sm opacity-90">Available Templates</div>
+                            <div class="text-3xl font-bold" id="templateCount">0</div>
+                        </div>
+
+                        <!-- Category Tabs -->
+                        <div class="space-y-2 mb-4">
+                            <button onclick="switchCategory('merchandise')" id="cat-merchandise"
+                                class="w-full text-left px-4 py-3 rounded-lg bg-blue-50 text-blue-700 font-medium transition quick-action-btn">
+                                📦 Merchandise <span class="badge bg-blue-200 text-blue-800 float-right"
+                                    id="count-merchandise">0</span>
+                            </button>
+                            <button onclick="switchCategory('operations')" id="cat-operations"
+                                class="w-full text-left px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700 transition quick-action-btn">
+                                ⚙️ Operations <span class="badge bg-gray-200 text-gray-700 float-right"
+                                    id="count-operations">0</span>
+                            </button>
+                        </div>
+
+                        <!-- Search Templates -->
+                        <div class="mb-4">
+                            <input type="text" id="templateSearch" placeholder="Search templates..."
+                                class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+                        </div>
+
+                        <!-- Question Templates -->
+                        <div id="question-templates" class="space-y-3 max-h-96 overflow-y-auto"></div>
+                    </div>
+
+                    <!-- Settings Tab -->
+                    <div id="settings-content" class="hidden">
+                        <div class="space-y-4">
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-800 mb-3">Chart Type</h3>
+                                <select id="chartType"
+                                    class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <option value="table">📋 Data Table</option>
+                                    <option value="auto">🎯 Auto Detect</option>
+                                    <option value="bar">📊 Bar Chart</option>
+                                    <option value="line">📈 Line Chart</option>
+                                    <option value="pie">🥧 Pie Chart</option>
+                                    <option value="scatter">🔵 Scatter Plot</option>
+                                    <option value="area">📉 Area Chart</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-800 mb-3">Preferences</h3>
+                                <label class="flex items-center space-x-2 mb-2">
+                                    <input type="checkbox" id="showSQL" class="rounded">
+                                    <span class="text-sm">Show SQL Query</span>
+                                </label>
+                                <label class="flex items-center space-x-2">
+                                    <input type="checkbox" id="showStats" checked class="rounded">
+                                    <span class="text-sm">Show Statistics</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="lg:col-span-3 space-y-6">
+                <!-- Template Parameters -->
+                <div id="templateParams" class="glassmorphism rounded-xl shadow-lg p-6 hidden animate-slide-in">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex-1">
+                            <h3 class="text-xl font-semibold text-gray-800" id="templateTitle"></h3>
+                            <p class="text-sm text-gray-600 mt-1" id="templateDescription"></p>
+                            <div class="mt-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
+                                <div class="text-xs font-medium text-blue-700 mb-1">Question Preview:</div>
+                                <div class="text-sm text-blue-900 font-medium" id="templateQuestionPreview"></div>
+                            </div>
+                        </div>
+                        <button onclick="clearTemplate()" class="text-gray-400 hover:text-gray-600 transition ml-4">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <div id="paramFields" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4"></div>
+                    <button onclick="executeTemplate()"
+                        class="w-full px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 transition font-medium shadow-lg">
+                        🚀 Run Analysis
+                    </button>
+                </div>
+
+                <!-- Query Input with Autocomplete -->
+                <div class="glassmorphism rounded-xl shadow-lg p-6 animate-slide-in">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">💬 Ask a Question</h3>
+                    <div class="relative">
+                        <div class="flex gap-3">
+                            <div class="flex-1 relative">
+                                <input type="text" id="queryInput"
+                                    placeholder="Try: 'top selling products' or 'sales by warehouse'"
+                                    class="w-full px-4 py-3 pr-10 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    autocomplete="off">
+                                <div class="absolute right-3 top-3 text-gray-400">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                    </svg>
+                                </div>
+
+                                <!-- Autocomplete Dropdown -->
+                                <div id="autocompleteDropdown"
+                                    class="hidden autocomplete-dropdown glassmorphism rounded-lg mt-2 w-full"></div>
+                            </div>
+                            <button onclick="submitQuery()"
+                                class="px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 transition font-medium shadow-lg quick-action-btn">
+                                Analyze
+                            </button>
+                        </div>
+                        <div class="mt-3 flex flex-wrap gap-2" id="quickQuestions">
+                            <span class="text-xs text-gray-500">Quick examples:</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SQL Query Display -->
+                <div id="sqlDisplay" class="glassmorphism rounded-xl shadow-lg p-6 hidden animate-slide-in">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="text-lg font-semibold text-gray-800">📝 Generated SQL</h3>
+                        <button onclick="copySql()"
+                            class="text-sm px-3 py-1 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg transition">
+                            📋 Copy
+                        </button>
+                    </div>
+                    <pre id="sqlCode" class="bg-gray-900 text-green-400 p-4 rounded-lg overflow-x-auto text-sm"></pre>
+                </div>
+
+                <!-- Chart Display -->
+                <div id="chartDisplay" class="glassmorphism rounded-xl shadow-lg p-6 hidden animate-slide-in">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-gray-800">📊 Visualization</h3>
+                        <div class="flex gap-2">
+                            <button onclick="downloadChart()"
+                                class="text-sm px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg transition quick-action-btn">
+                                📥 Export
+                            </button>
+                        </div>
+                    </div>
+                    <div id="chartContainer" class="min-h-96"></div>
+                    <div id="statsContainer" class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 hidden"></div>
+                </div>
+
+                <!-- Loading Indicator -->
+                <div id="loadingIndicator"
+                    class="hidden glassmorphism rounded-xl shadow-lg p-8 text-center animate-fade-in">
+                    <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                    <p class="mt-4 text-gray-600 font-medium">Analyzing your data...</p>
+                    <p class="text-sm text-gray-500 mt-2">This may take a few moments</p>
+                </div>
+
+                <!-- Error Display -->
+                <div id="errorDisplay"
+                    class="hidden glassmorphism rounded-xl shadow-lg p-6 bg-red-50 border border-red-200 animate-slide-in">
+                    <div class="flex items-start space-x-3">
+                        <svg class="w-6 h-6 text-red-600 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <div>
+                            <h3 class="text-lg font-semibold text-red-800 mb-2">Error</h3>
+                            <p id="errorMessage" class="text-red-600"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentData = null;
+        let metadata = {};
+        let questionTemplates = {};
+        let currentTemplate = null;
+        let currentCategory = 'merchandise';
+        let autocompleteTimeout = null;
+        let calendarInstances = {};
+
+        // Calendar Date Range Picker Class
+        class DateRangePicker {
+            constructor(containerId, onApply) {
+                this.containerId = containerId;
+                this.onApply = onApply;
+                this.startDate = new Date();
+                this.endDate = new Date();
+                this.tempStartDate = new Date();
+                this.tempEndDate = new Date();
+                this.selectionMode = 'start'; // 'start' or 'end'
+                this.init();
+            }
+
+            init() {
+                // Create calendar HTML
+                const html = `
+                    <div class="date-input-display" id="dateDisplay_${this.containerId}">
+                        <span id="dateDisplayText_${this.containerId}">Select dates</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h18M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <div class="calendar-container" id="calendarContainer_${this.containerId}">
+                        <div class="calendar-header">
+                            <span>Select Date Range</span>
+                            <div>
+                                <span style="margin-right: 10px; font-size: 12px;">Start: <span id="tempStartDisplay_${this.containerId}">-</span> | End: <span id="tempEndDisplay_${this.containerId}">-</span></span>
+                            </div>
+                        </div>
+                        <div class="calendar-wrapper">
+                            <div class="calendar" id="calendar1_${this.containerId}"></div>
+                            <div class="calendar" id="calendar2_${this.containerId}"></div>
+                        </div>
+                        <div class="date-range-display">
+                            <div class="date-range-item">
+                                <div class="date-range-label">Start Date</div>
+                                <div class="date-range-value" id="rangeStart_${this.containerId}">-</div>
+                            </div>
+                            <div class="date-range-item">
+                                <div class="date-range-label">End Date</div>
+                                <div class="date-range-value" id="rangeEnd_${this.containerId}">-</div>
+                            </div>
+                        </div>
+                        <div class="calendar-actions">
+                            <button class="apply" onclick="calendarInstances['${this.containerId}'].apply()">Apply</button>
+                            <button class="cancel" onclick="calendarInstances['${this.containerId}'].cancel()">Cancel</button>
+                        </div>
+                    </div>
+                `;
+
+                document.getElementById(this.containerId).innerHTML = html;
+
+                // Event listeners
+                document.getElementById(`dateDisplay_${this.containerId}`).addEventListener('click', () => this.toggleCalendar());
+
+                this.render();
+            }
+
+            toggleCalendar() {
+                const container = document.getElementById(`calendarContainer_${this.containerId}`);
+                const display = document.getElementById(`dateDisplay_${this.containerId}`);
+                container.classList.toggle('active');
+                display.classList.toggle('active');
+
+                if (container.classList.contains('active')) {
+                    this.tempStartDate = new Date(this.startDate);
+                    this.tempEndDate = new Date(this.endDate);
+                    this.render();
+                }
+            }
+
+            render() {
+                this.renderCalendar(1, this.tempStartDate);
+                this.renderCalendar(2, new Date(this.tempStartDate.getFullYear(), this.tempStartDate.getMonth() + 1, 1));
+                this.updateDisplay();
+            }
+
+            renderCalendar(calNum, date) {
+                const calId = `calendar${calNum}_${this.containerId}`;
+                const cal = document.getElementById(calId);
+                cal.innerHTML = '';
+
+                const year = date.getFullYear();
+                const month = date.getMonth();
+                const monthName = new Date(year, month).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+                // Month header with navigation
+                const header = document.createElement('div');
+                header.className = 'calendar-month';
+                header.textContent = monthName;
+
+                const controls = document.createElement('div');
+                controls.className = 'calendar-controls';
+                if (calNum === 1) {
+                    controls.innerHTML = `
+                        <button onclick="calendarInstances['${this.containerId}'].prevMonth()">←</button>
+                        <span>${monthName}</span>
+                        <button style="visibility: hidden;">→</button>
+                    `;
+                } else {
+                    controls.innerHTML = `
+                        <button style="visibility: hidden;">←</button>
+                        <span>${monthName}</span>
+                        <button onclick="calendarInstances['${this.containerId}'].nextMonth()">→</button>
+                    `;
+                }
+
+                cal.appendChild(controls);
+
+                // Day headers
+                const dayHeaders = document.createElement('div');
+                dayHeaders.className = 'calendar-grid';
+                ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(day => {
+                    const dayHeader = document.createElement('div');
+                    dayHeader.className = 'calendar-day-header';
+                    dayHeader.textContent = day;
+                    dayHeaders.appendChild(dayHeader);
+                });
+                cal.appendChild(dayHeaders);
+
+                // Days
+                const grid = document.createElement('div');
+                grid.className = 'calendar-grid';
+
+                const firstDay = new Date(year, month, 1);
+                const lastDay = new Date(year, month + 1, 0);
+                const prevLastDay = new Date(year, month, 0);
+
+                // Previous month days
+                for (let i = firstDay.getDay() - 1; i >= 0; i--) {
+                    const dayDiv = document.createElement('div');
+                    dayDiv.className = 'calendar-day other-month';
+                    dayDiv.textContent = prevLastDay.getDate() - i;
+                    grid.appendChild(dayDiv);
+                }
+
+                // Current month days
+                for (let i = 1; i <= lastDay.getDate(); i++) {
+                    const dayDiv = document.createElement('div');
+                    const cellDate = new Date(year, month, i);
+                    dayDiv.className = 'calendar-day';
+                    dayDiv.textContent = i;
+
+                    // Check if this date is selected or in range
+                    if (this.isSameDay(cellDate, this.tempStartDate)) {
+                        dayDiv.classList.add('range-start');
+                    } else if (this.isSameDay(cellDate, this.tempEndDate)) {
+                        dayDiv.classList.add('range-end');
+                    } else if (cellDate > this.tempStartDate && cellDate < this.tempEndDate) {
+                        dayDiv.classList.add('in-range');
+                    }
+
+                    dayDiv.addEventListener('click', () => this.selectDate(cellDate));
+                    grid.appendChild(dayDiv);
+                }
+
+                // Next month days
+                const totalCells = grid.children.length + firstDay.getDay();
+                for (let i = 1; i <= (42 - totalCells); i++) {
+                    const dayDiv = document.createElement('div');
+                    dayDiv.className = 'calendar-day other-month';
+                    dayDiv.textContent = i;
+                    grid.appendChild(dayDiv);
+                }
+
+                cal.appendChild(grid);
+            }
+
+            selectDate(date) {
+                if (this.selectionMode === 'start') {
+                    this.tempStartDate = new Date(date);
+                    this.selectionMode = 'end';
+                } else {
+                    if (date >= this.tempStartDate) {
+                        this.tempEndDate = new Date(date);
+                    } else {
+                        this.tempEndDate = this.tempStartDate;
+                        this.tempStartDate = new Date(date);
+                    }
+                    this.selectionMode = 'start';
+                }
+                this.render();
+            }
+
+            isSameDay(date1, date2) {
+                return date1.getDate() === date2.getDate() &&
+                    date1.getMonth() === date2.getMonth() &&
+                    date1.getFullYear() === date2.getFullYear();
+            }
+
+            prevMonth() {
+                this.tempStartDate = new Date(this.tempStartDate.getFullYear(), this.tempStartDate.getMonth() - 1, 1);
+                this.render();
+            }
+
+            nextMonth() {
+                this.tempStartDate = new Date(this.tempStartDate.getFullYear(), this.tempStartDate.getMonth() + 1, 1);
+                this.render();
+            }
+
+            updateDisplay() {
+                const startStr = this.tempStartDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                const endStr = this.tempEndDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+                document.getElementById(`tempStartDisplay_${this.containerId}`).textContent = startStr;
+                document.getElementById(`tempEndDisplay_${this.containerId}`).textContent = endStr;
+                document.getElementById(`rangeStart_${this.containerId}`).textContent = startStr;
+                document.getElementById(`rangeEnd_${this.containerId}`).textContent = endStr;
+            }
+
+            apply() {
+                this.startDate = new Date(this.tempStartDate);
+                this.endDate = new Date(this.tempEndDate);
+
+                const startStr = this.startDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                const endStr = this.endDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+                document.getElementById(`dateDisplayText_${this.containerId}`).textContent = `${startStr} → ${endStr}`;
+                document.getElementById(`calendarContainer_${this.containerId}`).classList.remove('active');
+                document.getElementById(`dateDisplay_${this.containerId}`).classList.remove('active');
+
+                if (this.onApply) {
+                    this.onApply(this.startDate, this.endDate);
+                }
+
+                updateQuestionPreview();
+            }
+
+            cancel() {
+                document.getElementById(`calendarContainer_${this.containerId}`).classList.remove('active');
+                document.getElementById(`dateDisplay_${this.containerId}`).classList.remove('active');
+                this.selectionMode = 'start';
+            }
+
+            getValues() {
+                return {
+                    startDate: this.startDate.toISOString().split('T')[0],
+                    endDate: this.endDate.toISOString().split('T')[0]
+                };
+            }
+        }
+
+        DateRangePicker.prototype.toggleCalendar = function () {
+            const container = document.getElementById(`calendarContainer_${this.containerId}`);
+            const display = document.getElementById(`dateDisplay_${this.containerId}`);
+
+            if (container.classList.contains('active')) {
+                // Close calendar
+                container.classList.remove('active');
+                display.classList.remove('active');
+                document.body.classList.remove('calendar-open');
+            } else {
+                // Close all other calendars
+                document.querySelectorAll('.calendar-container.active').forEach(cal => {
+                    cal.classList.remove('active');
+                });
+                document.querySelectorAll('.date-input-display.active').forEach(d => {
+                    d.classList.remove('active');
+                });
+
+                // Open this calendar
+                container.classList.add('active');
+                display.classList.add('active');
+                document.body.classList.add('calendar-open');
+
+                // Position calendar relative to the input field
+                setTimeout(() => {
+                    const rect = display.getBoundingClientRect();
+                    const scrollY = window.scrollY;
+
+                    // Position calendar below the input
+                    container.style.top = (rect.bottom + scrollY + 8) + 'px';
+                    container.style.left = (rect.left + 8) + 'px';
+                    container.style.maxHeight = 'calc(100vh - ' + (rect.bottom + 16) + 'px)';
+                    container.style.overflowY = 'auto';
+                }, 0);
+
+                this.render();
+            }
+        };
+
+        // // Close calendar when clicking outside
+        // document.addEventListener('click', function (e) {
+        //     const clickedOnCalendar = e.target.closest('.calendar-container');
+        //     const clickedOnDateInput = e.target.closest('.date-input-wrapper');
+        //     const clickedOnButton = e.target.closest('.calendar-actions button');
+
+        //     // Don't close if clicking inside calendar, date input, or on calendar action buttons
+        //     if (clickedOnCalendar || clickedOnDateInput || clickedOnButton) {
+        //         return;
+        //     }
+
+        //     // Close all calendars when clicking elsewhere
+        //     document.querySelectorAll('.calendar-container.active').forEach(cal => {
+        //         cal.classList.remove('active');
+        //     });
+        //     document.querySelectorAll('.date-input-display.active').forEach(d => {
+        //         d.classList.remove('active');
+        //     });
+        //     document.body.classList.remove('calendar-open');
+        // });
+
+        async function checkLogsAccess() {
+            try {
+                const response = await fetch('/api/auth/status');
+                const result = await response.json();
+
+                if (result.success && result.authenticated) {
+                    const logsResponse = await fetch('/api/logs');
+                    if (logsResponse.status === 200) {
+                        document.getElementById('logsButton').classList.remove('hidden');
+                    }
+                }
+            } catch (error) {
+                console.error('Error checking logs access:', error);
+            }
+        }
+
+        function goToLogs() {
+            window.location.href = '/logs';
+        }
+
+        async function loadMetadata() {
+            try {
+                const response = await fetch('/api/metadata');
+                const result = await response.json();
+                if (result.success) {
+                    metadata = result;
+                }
+            } catch (error) {
+                console.error('Error loading metadata:', error);
+            }
+        }
+
+        async function loadQuestionTemplates() {
+            try {
+                const response = await fetch('/api/question-templates');
+                questionTemplates = await response.json();
+                renderQuestionTemplates(currentCategory);
+                updateTemplateCounts();
+            } catch (error) {
+                console.error('Error loading templates:', error);
+            }
+        }
+
+        function updateTemplateCounts() {
+            let total = 0;
+            Object.keys(questionTemplates).forEach(category => {
+                const count = questionTemplates[category].length;
+                total += count;
+                const el = document.getElementById(`count-${category}`);
+                if (el) el.textContent = count;
+            });
+            document.getElementById('templateCount').textContent = total;
+        }
+
+        function renderQuestionTemplates(category, searchQuery = '') {
+            const container = document.getElementById('question-templates');
+            container.innerHTML = '';
+
+            const templates = questionTemplates[category] || [];
+            const filtered = searchQuery
+                ? templates.filter(t =>
+                    t.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    (t.description && t.description.toLowerCase().includes(searchQuery.toLowerCase()))
+                )
+                : templates;
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-500 text-sm py-4">No templates found</p>';
+                return;
+            }
+
+            filtered.forEach(template => {
+                const card = document.createElement('div');
+                card.className = 'template-card p-4 rounded-lg border border-gray-200 hover:border-blue-300 bg-white';
+                card.innerHTML = `
+                    <div class="font-medium text-gray-800 mb-1">${template.label}</div>
+                    ${template.description ? `<div class="text-xs text-gray-500">${template.description}</div>` : ''}
+                `;
+                card.onclick = () => selectTemplate(template);
+                container.appendChild(card);
+            });
+        }
+
+        function selectTemplate(template) {
+            currentTemplate = template;
+            document.getElementById('templateTitle').textContent = template.label;
+            document.getElementById('templateDescription').textContent = template.description || '';
+            document.getElementById('templateQuestionPreview').textContent = template.template;
+            document.getElementById('templateParams').classList.remove('hidden');
+
+            const paramFields = document.getElementById('paramFields');
+            paramFields.innerHTML = '';
+
+            Object.keys(template.params).forEach(key => {
+                const param = template.params[key];
+                const field = createParamField(key, param);
+                paramFields.appendChild(field);
+            });
+
+            updateQuestionPreview();
+            document.getElementById('templateParams').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function createParamField(key, param) {
+            const div = document.createElement('div');
+            div.className = 'space-y-2';
+
+            const label = document.createElement('label');
+            label.className = 'block text-sm font-medium text-gray-700';
+            label.textContent = param.label;
+            div.appendChild(label);
+
+            let input;
+
+            if (param.type === 'number') {
+                input = document.createElement('input');
+                input.type = 'number';
+                input.value = param.default || '';
+                input.placeholder = `Enter ${param.label.toLowerCase()}`;
+                input.className = 'w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent';
+                input.id = `param_${key}`;
+                input.addEventListener('change', updateQuestionPreview);
+                input.addEventListener('input', updateQuestionPreview);
+                div.appendChild(input);
+            }
+            else if (param.type === 'date') {
+                // Check if this is a date range (start_date or end_date parameter)
+                const isDateRangeParam = key.includes('start_date') || key.includes('end_date');
+
+                if (isDateRangeParam) {
+                    // Extract the base name (e.g., "start_date" -> "dateRange")
+                    const baseKey = key.replace('_start_date', '').replace('_end_date', '');
+                    const containerId = `dateRange_${baseKey}_${Date.now()}`;
+
+                    // Only create the picker for start_date, skip end_date
+                    if (key.includes('start_date')) {
+                        const dateDiv = document.createElement('div');
+                        dateDiv.id = containerId;
+                        dateDiv.className = 'date-input-wrapper';
+                        div.appendChild(dateDiv);
+
+                        // Create calendar after element is added to DOM
+                        setTimeout(() => {
+                            if (!calendarInstances[containerId]) {
+                                calendarInstances[containerId] = new DateRangePicker(containerId, (start, end) => {
+                                    updateQuestionPreview();
+                                });
+                            }
+                        }, 0);
+                    } else {
+                        // For end_date, don't create another field - it's handled by the start_date picker
+                        div.style.display = 'none';
+                        return div;
+                    }
+                } else {
+                    // Single date picker (not part of a range)
+                    const containerId = `dateSingle_${key}_${Date.now()}`;
+                    const dateDiv = document.createElement('div');
+                    dateDiv.id = containerId;
+                    dateDiv.className = 'date-input-wrapper';
+                    div.appendChild(dateDiv);
+
+                    setTimeout(() => {
+                        if (!calendarInstances[containerId]) {
+                            calendarInstances[containerId] = new DateRangePicker(containerId, (start, end) => {
+                                updateQuestionPreview();
+                            });
+                        }
+                    }, 0);
+                }
+            }
+            else if (param.type === 'warehouse') {
+                input = document.createElement('select');
+                input.className = 'w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent';
+                input.innerHTML = '<option value="All Warehouses">All Warehouses</option>';
+                (metadata.warehouses || []).forEach(wh => {
+                    input.innerHTML += `<option value="${wh.id}">${wh.name}</option>`;
+                });
+                input.id = `param_${key}`;
+                input.addEventListener('change', updateQuestionPreview);
+                div.appendChild(input);
+            }
+            else if (param.type === 'category') {
+                input = document.createElement('select');
+                input.className = 'w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent';
+                input.innerHTML = '<option value="">Select Category</option>';
+                (metadata.categories || []).forEach(cat => {
+                    input.innerHTML += `<option value="${cat.name}">${cat.name}</option>`;
+                });
+                input.id = `param_${key}`;
+                input.addEventListener('change', updateQuestionPreview);
+                div.appendChild(input);
+            }
+            else if (param.type === 'brand') {
+                input = document.createElement('select');
+                input.className = 'w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent';
+                input.innerHTML = '<option value="">Select Brand</option>';
+                (metadata.brands || []).forEach(brand => {
+                    input.innerHTML += `<option value="${brand.name}">${brand.name}</option>`;
+                });
+                input.id = `param_${key}`;
+                input.addEventListener('change', updateQuestionPreview);
+                div.appendChild(input);
+            }
+            else {
+                input = document.createElement('input');
+                input.type = 'text';
+                input.value = param.default || '';
+                input.placeholder = `Enter ${param.label.toLowerCase()}`;
+                input.className = 'w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent';
+                input.id = `param_${key}`;
+                input.addEventListener('change', updateQuestionPreview);
+                input.addEventListener('input', updateQuestionPreview);
+                div.appendChild(input);
+            }
+
+            return div;
+        }
+
+        // Replace updateQuestionPreview function
+        function updateQuestionPreview() {
+            if (!currentTemplate) return;
+
+            let question = currentTemplate.template;
+            const dateRanges = {};
+
+            // First pass: Collect all date range values
+            Object.keys(currentTemplate.params).forEach(key => {
+                const param = currentTemplate.params[key];
+                if (param.type === 'date') {
+                    const isStartDate = key.includes('start_date');
+                    const isEndDate = key.includes('end_date');
+
+                    if (isStartDate || isEndDate) {
+                        // Extract base name: "start_date" -> "date", "order_start_date" -> "order"
+                        const baseKey = key
+                            .replace('_start_date', '')
+                            .replace('_end_date', '')
+                            .replace('start_date', '')
+                            .replace('end_date', '');
+
+                        if (!dateRanges[baseKey]) {
+                            dateRanges[baseKey] = { startDate: null, endDate: null, startKey: null, endKey: null };
+                        }
+
+                        // Find the calendar instance
+                        const dateRangeId = Object.keys(calendarInstances).find(id =>
+                            id.includes(`dateRange_${baseKey}`)
+                        );
+
+                        if (dateRangeId && calendarInstances[dateRangeId]) {
+                            const dates = calendarInstances[dateRangeId].getValues();
+                            const startDateObj = new Date(dates.startDate + 'T00:00:00');
+                            const endDateObj = new Date(dates.endDate + 'T00:00:00');
+
+                            dateRanges[baseKey].startDate = startDateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                            dateRanges[baseKey].endDate = endDateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                            dateRanges[baseKey].startKey = key.includes('start_date') ? key : dateRanges[baseKey].startKey;
+                            dateRanges[baseKey].endKey = key.includes('end_date') ? key : dateRanges[baseKey].endKey;
+                        }
+                    }
+                }
+            });
+
+            // Second pass: Replace all placeholders
+            Object.keys(currentTemplate.params).forEach(key => {
+                let value = '';
+                const param = currentTemplate.params[key];
+
+                if (param.type === 'date') {
+                    const isStartDate = key.includes('start_date');
+                    const isEndDate = key.includes('end_date');
+
+                    if (isStartDate || isEndDate) {
+                        const baseKey = key
+                            .replace('_start_date', '')
+                            .replace('_end_date', '')
+                            .replace('start_date', '')
+                            .replace('end_date', '');
+
+                        if (dateRanges[baseKey]) {
+                            value = isStartDate ? dateRanges[baseKey].startDate : dateRanges[baseKey].endDate;
+                        }
+                    } else {
+                        // Single date picker (not part of a range)
+                        const dateSingleId = Object.keys(calendarInstances).find(id =>
+                            id.includes(`dateSingle_${key}`)
+                        );
+                        if (dateSingleId && calendarInstances[dateSingleId]) {
+                            const dates = calendarInstances[dateSingleId].getValues();
+                            const date = new Date(dates.startDate + 'T00:00:00');
+                            value = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                        }
+                    }
+                } else if (param.type === 'warehouse') {
+                    const inputElement = document.getElementById(`param_${key}`);
+                    if (inputElement && inputElement.value) {
+                        const wh = metadata.warehouses.find(w => w.id == inputElement.value);
+                        value = wh ? wh.name : inputElement.value;
+                    } else {
+                        value = 'All Warehouses';
+                    }
+                } else {
+                    const inputElement = document.getElementById(`param_${key}`);
+                    if (inputElement) {
+                        value = inputElement.value;
+                    }
+                }
+
+                if (!value) {
+                    value = `[${param.label}]`;
+                }
+
+                // Replace the placeholder in the question
+                question = question.replace(`{${key}}`, value);
+            });
+
+            document.getElementById('templateQuestionPreview').textContent = question;
+        }
+
+        function executeTemplate() {
+            if (!currentTemplate) return;
+
+            let question = currentTemplate.template;
+
+            // First pass: collect all date range values
+            const dateRanges = {};
+            // First pass: Collect all date range values
+            Object.keys(currentTemplate.params).forEach(key => {
+                const param = currentTemplate.params[key];
+                if (param.type === 'date') {
+                    const isStartDate = key.includes('start_date');
+                    const isEndDate = key.includes('end_date');
+
+                    if (isStartDate || isEndDate) {
+                        // Extract base name: "start_date" -> "date", "order_start_date" -> "order"
+                        const baseKey = key
+                            .replace('_start_date', '')
+                            .replace('_end_date', '')
+                            .replace('start_date', '')
+                            .replace('end_date', '');
+
+                        if (!dateRanges[baseKey]) {
+                            dateRanges[baseKey] = { startDate: null, endDate: null, startKey: null, endKey: null };
+                        }
+
+                        // Find the calendar instance
+                        const dateRangeId = Object.keys(calendarInstances).find(id =>
+                            id.includes(`dateRange_${baseKey}`)
+                        );
+
+                        if (dateRangeId && calendarInstances[dateRangeId]) {
+                            const dates = calendarInstances[dateRangeId].getValues();
+                            const startDateObj = new Date(dates.startDate + 'T00:00:00');
+                            const endDateObj = new Date(dates.endDate + 'T00:00:00');
+
+                            dateRanges[baseKey].startDate = startDateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                            dateRanges[baseKey].endDate = endDateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                            dateRanges[baseKey].startKey = key.includes('start_date') ? key : dateRanges[baseKey].startKey;
+                            dateRanges[baseKey].endKey = key.includes('end_date') ? key : dateRanges[baseKey].endKey;
+                        }
+                    }
+                }
+            });
+
+            // Second pass: Replace all placeholders
+            Object.keys(currentTemplate.params).forEach(key => {
+                let value = '';
+                const param = currentTemplate.params[key];
+
+                if (param.type === 'date') {
+                    const isStartDate = key.includes('start_date');
+                    const isEndDate = key.includes('end_date');
+
+                    if (isStartDate || isEndDate) {
+                        const baseKey = key
+                            .replace('_start_date', '')
+                            .replace('_end_date', '')
+                            .replace('start_date', '')
+                            .replace('end_date', '');
+
+                        if (dateRanges[baseKey]) {
+                            value = isStartDate ? dateRanges[baseKey].startDate : dateRanges[baseKey].endDate;
+                        }
+                    } else {
+                        // Single date picker (not part of a range)
+                        const dateSingleId = Object.keys(calendarInstances).find(id =>
+                            id.includes(`dateSingle_${key}`)
+                        );
+                        if (dateSingleId && calendarInstances[dateSingleId]) {
+                            const dates = calendarInstances[dateSingleId].getValues();
+                            const date = new Date(dates.startDate + 'T00:00:00');
+                            value = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                        }
+                    }
+                } else if (param.type === 'warehouse') {
+                    const inputElement = document.getElementById(`param_${key}`);
+                    if (inputElement && inputElement.value) {
+                        const wh = metadata.warehouses.find(w => w.id == inputElement.value);
+                        value = wh ? wh.name : inputElement.value;
+                    } else {
+                        value = 'All Warehouses';
+                    }
+                } else {
+                    const inputElement = document.getElementById(`param_${key}`);
+                    if (inputElement) {
+                        value = inputElement.value;
+                    }
+                }
+
+                if (!value) {
+                    value = `[${param.label}]`;
+                }
+
+                // Replace the placeholder in the question
+                question = question.replace(`{${key}}`, value);
+            });
+
+            document.getElementById('queryInput').value = question;
+            submitQuery();
+        }
+        function clearTemplate() {
+            currentTemplate = null;
+            calendarInstances = {};
+            document.getElementById('templateParams').classList.add('hidden');
+        }
+
+        function switchTab(tab) {
+            document.getElementById('tab-templates').classList.remove('tab-active');
+            document.getElementById('tab-templates').classList.add('text-gray-600');
+            document.getElementById('templates-content').classList.add('hidden');
+
+            if (tab === 'templates') {
+                document.getElementById('tab-templates').classList.add('tab-active');
+                document.getElementById('tab-templates').classList.remove('text-gray-600');
+                document.getElementById('templates-content').classList.remove('hidden');
+            }
+        }
+
+        function switchCategory(category) {
+            currentCategory = category;
+
+            document.querySelectorAll('[id^="cat-"]').forEach(btn => {
+                btn.className = 'w-full text-left px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700 transition quick-action-btn';
+            });
+
+            document.getElementById(`cat-${category}`).className =
+                'w-full text-left px-4 py-3 rounded-lg bg-blue-50 text-blue-700 font-medium transition quick-action-btn';
+
+            const searchQuery = document.getElementById('templateSearch').value;
+            renderQuestionTemplates(category, searchQuery);
+        }
+
+        async function handleAutocomplete(query) {
+            if (query.length < 2) {
+                hideAutocomplete();
+                return;
+            }
+
+            const suggestions = [];
+
+            Object.keys(questionTemplates).forEach(category => {
+                questionTemplates[category].forEach(template => {
+                    const searchText = `${template.label} ${template.description || ''} ${template.template}`.toLowerCase();
+                    if (searchText.includes(query.toLowerCase())) {
+                        suggestions.push({
+                            type: 'template',
+                            icon: category === 'merchandise' ? '📦' : '⚙️',
+                            text: template.label,
+                            description: template.description || template.template,
+                            category: category,
+                            template_id: template.id,
+                            template: template
+                        });
+                    }
+                });
+            });
+
+            const commonQueries = [
+                { icon: '📊', text: 'Show total sales by warehouse' },
+                { icon: '📈', text: 'Top 10 selling products this month' },
+                { icon: '📉', text: 'Items with low inventory levels' },
+                { icon: '💰', text: 'Revenue by category' },
+                { icon: '🏪', text: 'Compare warehouse performance' }
+            ];
+
+            commonQueries.forEach(common => {
+                if (common.text.toLowerCase().includes(query.toLowerCase())) {
+                    suggestions.push({ ...common, type: 'query' });
+                }
+            });
+
+            displayAutocomplete(suggestions.slice(0, 8));
+        }
+
+        function displayAutocomplete(suggestions) {
+            const dropdown = document.getElementById('autocompleteDropdown');
+
+            if (suggestions.length === 0) {
+                hideAutocomplete();
+                return;
+            }
+
+            dropdown.innerHTML = '';
+            suggestions.forEach(suggestion => {
+                const item = document.createElement('div');
+                item.className = 'autocomplete-item px-4 py-3 cursor-pointer border-b border-gray-100 last:border-b-0';
+
+                if (suggestion.type === 'template') {
+                    item.innerHTML = `
+                        <div class="flex items-start space-x-3">
+                            <span class="text-2xl">${suggestion.icon}</span>
+                            <div class="flex-1">
+                                <div class="font-medium text-gray-800">${suggestion.text}</div>
+                                <div class="text-xs text-gray-500">${suggestion.description}</div>
+                            </div>
+                        </div>
+                    `;
+                    item.onclick = () => {
+                        selectTemplate(suggestion.template);
+                        hideAutocomplete();
+                        document.getElementById('queryInput').value = '';
+                    };
+                } else {
+                    item.innerHTML = `
+                        <div class="flex items-center space-x-3">
+                            <span class="text-xl">${suggestion.icon}</span>
+                            <div class="text-sm text-gray-800">${suggestion.text}</div>
+                        </div>
+                    `;
+                    item.onclick = () => {
+                        document.getElementById('queryInput').value = suggestion.text;
+                        hideAutocomplete();
+                        submitQuery();
+                    };
+                }
+
+                dropdown.appendChild(item);
+            });
+
+            dropdown.classList.remove('hidden');
+        }
+
+        function hideAutocomplete() {
+            document.getElementById('autocompleteDropdown').classList.add('hidden');
+        }
+
+        async function submitQuery() {
+            const question = document.getElementById('queryInput').value;
+            const chartType = document.getElementById('chartType').value;
+            const showSQL = document.getElementById('showSQL').checked;
+            const showStats = document.getElementById('showStats').checked;
+
+            if (!question.trim()) return;
+
+            hideAutocomplete();
+            document.getElementById('loadingIndicator').classList.remove('hidden');
+            document.getElementById('chartDisplay').classList.add('hidden');
+            document.getElementById('sqlDisplay').classList.add('hidden');
+            document.getElementById('errorDisplay').classList.add('hidden');
+
+            try {
+                const response = await fetch('/api/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question, chart_type: chartType })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    currentData = result;
+                    if (showSQL) displaySQL(result.sql);
+                    displayChart(result, showStats);
+                } else {
+                    showError(result.error);
+                }
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                document.getElementById('loadingIndicator').classList.add('hidden');
+            }
+        }
+
+        function displaySQL(sql) {
+            document.getElementById('sqlCode').textContent = sql;
+            document.getElementById('sqlDisplay').classList.remove('hidden');
+        }
+
+        function displayChart(result, showStats = true) {
+            const container = document.getElementById('chartContainer');
+            const data = result.data;
+            const chartType = result.chart_type;
+
+            if (data.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-500 py-8">No data to display</p>';
+                document.getElementById('chartDisplay').classList.remove('hidden');
+                return;
+            }
+
+            const columns = result.columns;
+            const xColumn = columns[0];
+            const yColumns = columns.slice(1);
+
+            let traces = [];
+            let layout = {
+                margin: { t: 40, r: 40, b: 80, l: 80 },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                font: { family: 'Inter, sans-serif', size: 12 },
+                showlegend: true,
+                hovermode: 'closest',
+                xaxis: { gridcolor: '#E5E7EB' },
+                yaxis: { gridcolor: '#E5E7EB' }
+            };
+
+            if (chartType === 'table') {
+                displayTable(data, columns);
+                return;
+            }
+
+            if (chartType === 'bar') {
+                yColumns.forEach(yCol => {
+                    traces.push({
+                        x: data.map(row => row[xColumn]),
+                        y: data.map(row => row[yCol]),
+                        type: 'bar',
+                        name: yCol,
+                        marker: { color: getColor(traces.length) }
+                    });
+                });
+                layout.barmode = 'group';
+            } else if (chartType === 'line' || chartType === 'area') {
+                yColumns.forEach(yCol => {
+                    traces.push({
+                        x: data.map(row => row[xColumn]),
+                        y: data.map(row => row[yCol]),
+                        type: 'scatter',
+                        mode: chartType === 'area' ? 'lines' : 'lines+markers',
+                        fill: chartType === 'area' ? 'tonexty' : 'none',
+                        name: yCol,
+                        line: { color: getColor(traces.length), width: 3 }
+                    });
+                });
+            } else if (chartType === 'pie') {
+                traces.push({
+                    labels: data.map(row => row[xColumn]),
+                    values: data.map(row => row[yColumns[0]]),
+                    type: 'pie',
+                    hole: 0.4,
+                    marker: { colors: data.map((_, i) => getColor(i)) }
+                });
+            } else if (chartType === 'scatter') {
+                traces.push({
+                    x: data.map(row => row[columns[0]]),
+                    y: data.map(row => row[columns[1]]),
+                    mode: 'markers',
+                    type: 'scatter',
+                    marker: {
+                        size: 12,
+                        color: getColor(0),
+                        line: { width: 2, color: 'white' }
+                    }
+                });
+            }
+
+            Plotly.newPlot(container, traces, layout, { responsive: true });
+            document.getElementById('chartDisplay').classList.remove('hidden');
+            if (showStats) displayStats(data, yColumns);
+        }
+
+        function displayTable(data, columns) {
+            const container = document.getElementById('chartContainer');
+            let html = '<div class="overflow-x-auto"><table class="w-full"><thead><tr>';
+
+            columns.forEach(col => {
+                html += `<th class="px-4 py-3 bg-gradient-to-r from-blue-50 to-indigo-50 font-semibold text-left text-sm border-b-2 border-blue-200">${col}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+
+            data.forEach((row, i) => {
+                html += `<tr class="${i % 2 === 0 ? 'bg-white' : 'bg-gray-50'} hover:bg-blue-50 transition">`;
+                columns.forEach(col => {
+                    html += `<td class="px-4 py-3 border-b border-gray-200 text-sm">${row[col]}</td>`;
+                });
+                html += '</tr>';
+            });
+
+            html += '</tbody></table></div>';
+            container.innerHTML = html;
+            document.getElementById('chartDisplay').classList.remove('hidden');
+        }
+
+        function displayStats(data, columns) {
+            const statsContainer = document.getElementById('statsContainer');
+            statsContainer.innerHTML = '';
+
+            if (columns.length === 0) return;
+
+            const numericColumns = columns.filter(col =>
+                typeof data[0][col] === 'number'
+            );
+
+            if (numericColumns.length === 0) return;
+
+            const col = numericColumns[0];
+            const values = data.map(row => row[col]).filter(v => typeof v === 'number');
+
+            const sum = values.reduce((a, b) => a + b, 0);
+            const avg = sum / values.length;
+            const max = Math.max(...values);
+            const min = Math.min(...values);
+
+            const stats = [
+                { label: 'Total', value: sum.toLocaleString(), icon: '∑', color: 'from-blue-400 to-blue-600' },
+                { label: 'Average', value: avg.toFixed(2).toLocaleString(), icon: 'μ', color: 'from-indigo-400 to-indigo-600' },
+                { label: 'Maximum', value: max.toLocaleString(), icon: '↑', color: 'from-green-400 to-green-600' },
+                { label: 'Minimum', value: min.toLocaleString(), icon: '↓', color: 'from-purple-400 to-purple-600' }
+            ];
+
+            stats.forEach(stat => {
+                statsContainer.innerHTML += `
+                    <div class="bg-gradient-to-br ${stat.color} p-4 rounded-lg text-white shadow-lg">
+                        <div class="text-3xl mb-2">${stat.icon}</div>
+                        <div class="text-xs opacity-90">${stat.label}</div>
+                        <div class="text-2xl font-bold mt-1">${stat.value}</div>
+                    </div>
+                `;
+            });
+
+            statsContainer.classList.remove('hidden');
+        }
+
+        function getColor(index) {
+            const colors = [
+                '#3B82F6', '#8B5CF6', '#EC4899', '#10B981', '#F59E0B',
+                '#EF4444', '#06B6D4', '#6366F1', '#14B8A6', '#F97316'
+            ];
+            return colors[index % colors.length];
+        }
+
+        function copySql() {
+            const sql = document.getElementById('sqlCode').textContent;
+            navigator.clipboard.writeText(sql);
+
+            const btn = event.target;
+            const originalText = btn.textContent;
+            btn.textContent = '✓ Copied!';
+            btn.classList.add('bg-green-100', 'text-green-700');
+            setTimeout(() => {
+                btn.textContent = originalText;
+                btn.classList.remove('bg-green-100', 'text-green-700');
+            }, 2000);
+        }
+
+        function downloadChart() {
+            Plotly.downloadImage('chartContainer', {
+                format: 'png',
+                width: 1200,
+                height: 800,
+                filename: 'urbanvalues-chart-' + Date.now()
+            });
+        }
+
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('errorDisplay').classList.remove('hidden');
+        }
+
+        document.getElementById('queryInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                hideAutocomplete();
+                submitQuery();
+            }
+        });
+
+        document.getElementById('templateSearch').addEventListener('input', (e) => {
+            renderQuestionTemplates(currentCategory, e.target.value);
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#queryInput') && !e.target.closest('#autocompleteDropdown')) {
+                hideAutocomplete();
+            }
+        });
+
+        const quickQuestions = [
+            "Top selling products",
+            "Sales by warehouse",
+            "Inventory levels"
+        ];
+
+        const quickQuestionsContainer = document.getElementById('quickQuestions');
+        quickQuestions.forEach(q => {
+            const chip = document.createElement('button');
+            chip.className = 'text-xs px-3 py-1 bg-blue-50 text-blue-600 rounded-full hover:bg-blue-100 transition';
+            chip.textContent = q;
+            chip.onclick = () => {
+                document.getElementById('queryInput').value = q;
+                submitQuery();
+            };
+            quickQuestionsContainer.appendChild(chip);
+        });
+
+        loadMetadata();
+        loadQuestionTemplates();
+        checkLogsAccess();
+    </script>
+</body>
+
+</html>

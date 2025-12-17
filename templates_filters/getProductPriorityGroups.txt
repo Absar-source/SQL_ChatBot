@@ -1,0 +1,34 @@
+Table Name: getProductPriorityGroups
+Database: ERPLY
+Schema: dbo
+
+Description:
+Priority group master used to tag products for merchandising, sorting, and campaign logic. Provides localized names and a display order. Referenced by products via priority_group_id/priorityGroupID.
+
+Columns:
+- id (bigint): Priority group ID (primary key).
+- order (bigint): Display/order index among groups (reference as [order] in T‑SQL).
+- added (bigint): Created timestamp (Unix epoch; confirm seconds vs ms).
+- addedby (varchar): Username/login that created the group.
+- changed (bigint): Last modified timestamp (Unix epoch).
+- changedby (varchar): Username/login that last modified the group.
+- name_en (varchar): Group name (English).
+- name_et (varchar): Group name (Estonian).
+- name_lv (varchar): Group name (Latvian).
+- name_ru (varchar): Group name (Russian).
+- name_fi (varchar): Group name (Finnish).
+- name_el (varchar): Group name (Greek).
+- name_es (varchar): Group name (Spanish).
+- name_de (varchar): Group name (German).
+- name_sv (varchar): Group name (Swedish).
+- name_lt (varchar): Group name (Lithuanian).
+
+Notes:
+- Primary key: id. Grain: 1 row per priority group.
+- Core joins:
+  - getProducts.priority_group_id → getProductPriorityGroups.id
+  - In product child tables, priorityGroupID (varchar in some) → id (CAST as needed)
+- Localization: choose COALESCE(name_en, name_fi, name_ru, ...) per user locale.
+- Timestamps: convert with DATEADD(SECOND, <col>, '1970-01-01') (adjust if milliseconds).
+- Common filters: id IN (...), name_* LIKE '%...%', sort by [order].
+- Caveats: [order] is a reserved word; always bracket it. No hierarchy fields (no parent_id) in this table.

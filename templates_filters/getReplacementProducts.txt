@@ -1,0 +1,117 @@
+Table Name: getReplacementProducts
+Database: ERPLY
+Schema: dbo
+
+Description:
+Catalog of products marked as replacement/substitute items in ERPLY. One row per replacement product, duplicating core product attributes so you can surface substitutes when the original item is unavailable. Join to getProducts for canonical product data.
+
+Columns:
+- productID (bigint): Replacement product ID; join to getProducts.id.
+- name (varchar): Product name (denormalized).
+- code (varchar): Primary SKU/barcode.
+- code2 (varchar): Alternate code/barcode.
+- code3 (varchar): Alternate code/barcode.
+- supplierCode (varchar): Supplier’s product code.
+- code5 (varchar): Alternate code.
+- code6 (varchar): Alternate code.
+- code7 (varchar): Alternate code.
+- code8 (varchar): Alternate code.
+- groupID (bigint): Product group ID.
+- price (float): Base net price (excl. VAT).
+- active (bigint): Active flag (0/1).
+- displayedInWebshop (bigint): Webshop visibility (0/1).
+- seriesID (bigint): Series/collection ID.
+- supplierID (bigint): Supplier ID.
+- unitID (bigint): Selling unit ID.
+- vatrateID (bigint): VAT/tax rate ID.
+- hasQuickSelectButton (bigint): Quick‑select button enabled (0/1).
+- isGiftCard (bigint): Gift card flag (0/1).
+- nonDiscountable (bigint): Discounts not allowed (0/1).
+- nonRefundable (bigint): Returns not allowed (0/1).
+- manufacturerName (varchar): Manufacturer name.
+- priorityGroupID (varchar): Priority group ID (text/numeric).
+- countryOfOriginID (varchar): Country of origin code/ID.
+- brandID (bigint): Brand ID.
+- length (varchar): Item length (string; unit per account).
+- width (varchar): Item width (string).
+- height (varchar): Item height (string).
+- netWeight (varchar): Item net weight (string).
+- grossWeight (varchar): Item gross weight (string).
+- volume (varchar): Item volume (string).
+- locationInWarehouseID (varchar): Location slot ID (string).
+- locationInWarehouseName (varchar): Location name.
+- locationInWarehouseText (varchar): Location free‑text.
+- description (varchar): Description (default language).
+- longdesc (varchar): Long description (default language).
+- descriptionENG (varchar): Description (EN).
+- longdescENG (varchar): Long description (EN).
+- descriptionRUS (varchar): Description (RU).
+- longdescRUS (varchar): Long description (RU).
+- descriptionFIN (varchar): Description (FI).
+- longdescFIN (varchar): Long description (FI).
+- isUsedProduct (bigint): Used/secondhand flag (0/1).
+- containerID (bigint): Container/packaging ID.
+- cost (float): Base cost (may differ from FIFO).
+- hasSerialNumbers (bigint): Serial numbers tracked (0/1).
+- soldInPackages (bigint): Sold only in packages (0/1).
+- added (bigint): Created timestamp (Unix epoch; confirm s/ms).
+- addedByUsername (varchar): Creator username.
+- lastModified (bigint): Last modified timestamp (Unix epoch).
+- lastModifiedByUsername (varchar): Last modifier username.
+- vatrate (float): VAT rate percent.
+- priceWithVat (float): Base price including VAT.
+- unitName (varchar): Unit name (denormalized).
+- brandName (varchar): Brand name (denormalized).
+- seriesName (varchar): Series/collection name.
+- groupName (varchar): Product group name (denormalized).
+- supplierName (varchar): Supplier name (denormalized).
+- categoryID (bigint): Category ID.
+- categoryName (varchar): Category name (denormalized).
+- status (varchar): Status (e.g., ACTIVE/ARCHIVED).
+- taxFree (bigint): Tax‑free flag (0/1).
+- isRegularGiftCard (bigint): Regular gift card flag (0/1).
+- nonStockProduct (bigint): Not tracked in stock (services) (0/1).
+- cashierMustEnterPrice (bigint): Price entered at POS (0/1).
+- rewardPointsNotAllowed (bigint): Loyalty points not awarded (0/1).
+- reorderMultiple (bigint): Reorder quantity multiple.
+- packagingType (varchar): Packaging type label.
+- attributes (varchar): Custom attributes (JSON/string).
+- backbarCharges (bigint): Salon “backbar” charges enabled (0/1).
+- lengthInMinutes (bigint): Service main duration (minutes).
+- setupTimeInMinutes (bigint): Setup time (minutes).
+- cleanupTimeInMinutes (bigint): Cleanup time (minutes).
+- walkInService (bigint): Service supports walk‑ins (0/1).
+- longAttributes (varchar): Extended attributes (JSON/string).
+- type (varchar): Item type (stock/service/bundle/etc.).
+- serviceDuration (varchar): Service duration text.
+- itemLevelPromotionsDisabled (varchar): Disable item‑level promos (flag/text).
+- registryNumber (varchar): Registry/licensing number.
+- alcoholPercentage (varchar): Alcohol % (string).
+- batches (varchar): Batch/lot setting or data.
+- exciseDeclaration (varchar): Excise declaration number.
+- exciseFermentedProductUnder6 (varchar): Excise flag/value.
+- exciseWineOver6 (varchar): Excise flag/value.
+- exciseFermentedProductOver6 (varchar): Excise flag/value.
+- exciseIntermediateProduct (varchar): Excise flag/value.
+- exciseOtherAlcohol (varchar): Excise flag/value.
+- excisePackaging (varchar): Excise packaging flag/value.
+- images (varchar): Image URLs/metadata (JSON/list).
+- locationInWarehouse (varchar): Location text (duplicate/convenience).
+
+Notes:
+- Primary key: productID. Grain: 1 row per product that can act as a replacement.
+- Core joins:
+  - productID → getProducts.id
+  - groupID/categoryID/brandID/supplierID/unitID → respective product dimensions
+- Relationship to “original” product:
+  - This extraction lists replacement SKUs but does not include the original (source) product ID. If you need explicit pairs (original → replacement), check whether your ETL provides a mapping table or a field in attributes. Otherwise, replacements can be suggested by matching category/brand/group or using business rules.
+- Usage:
+  - Build substitution lists by joining to getStockInfo (availability) and getPriceListPrices (customer pricing).
+- Data types:
+  - Many booleans are BIGINT (0/1) — CAST to BIT.
+  - Monetary values are FLOAT — CAST to DECIMAL for calculations.
+  - added/lastModified are Unix epoch — convert with DATEADD.
+- Common filters:
+  - active = 1, status = 'ACTIVE', nonStockProduct = 0, displayedInWebshop = 1, group/brand/category filters.
+- Caveats:
+  - Denormalized names (brandName, groupName, unitName, supplierName) are convenience copies; prefer joining to dimension tables.
